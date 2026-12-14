@@ -100,9 +100,11 @@ export async function startSession() {
   unsub = M.onSnapshot(r, (snap) => { const d = snap.data(); if (d && d.sid !== SID) freeze(); }, () => { });
 }
 export function stopSession() { if (unsub) unsub(); unsub = null; }
+// замолчать: ничего не отправлять и не следить за сессией
+export function halt() { st.frozen = true; stopSession(); clearTimeout(timer); timer = 0; pending = null; }
 function freeze() {
   if (st.frozen) return;
-  st.frozen = true; stopSession(); clearTimeout(timer); timer = 0; pending = null;
+  halt();
   frozenFn && frozenFn();
 }
 

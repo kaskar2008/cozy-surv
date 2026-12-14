@@ -24,7 +24,8 @@ import { buildBar, renderBar, updateCards } from './ui/buildbar.js';
 import { initPanel, updatePanel, clearSelection } from './ui/panel.js';
 import { openIntro } from './ui/modals.js';
 import { showMainMenu, hideMainMenu } from './ui/mainMenu.js';
-import { chooseStorage, resolveSave, watchConflicts, activateCloud } from './ui/cloud.js';
+import { chooseStorage, resolveSave, watchConflicts, activateCloud, watchOtherTab, RESUME_KEY } from './ui/cloud.js';
+import { claimTab } from './game/tabLock.js';
 import { toast } from './ui/ui.js';
 import { initInput, updateInput } from './input.js';
 import { UI } from './ui/state.js';
@@ -102,7 +103,10 @@ async function boot() {
   const wantFresh = new URLSearchParams(location.search).has('fresh');
   if (wantFresh) history.replaceState(null, '', location.pathname);
   // ?fresh=1 (после «Новой игры» из игры) — сразу к выбору хранилища и приветствию; иначе — главный экран
-  const choice = wantFresh ? 'new' : await showMainMenu();
+  let resume = false;   // «Продолжить здесь» из замершей вкладки
+  try { resume = !!sessionStorage.getItem(RESUME_KEY); sessionStorage.removeItem(RESUME_KEY); } catch (e) { }
+  const choice = wantFresh ? 'new' : resume ? 'continue' : await showMainMenu();
+  claimTab();   // с этого момента играет и сохраняет эта вкладка; читаем сохранение уже после
   if (choice === 'new' && !wantFresh) await discardSave();
   const src = await resolveSave(choice === 'new');   // локально — сразу; в облачном режиме — после входа в аккаунт
   if (src.raw && load(src.raw)) { /* продолжаем */ } else { newGame(); fresh = true; }
@@ -116,7 +120,8 @@ async function boot() {
   setInterval(() => save(), 30000);
   addEventListener('beforeunload', () => { save(); cloud.flush(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); cloud.flush(); } });
-  watchConflicts(); activateCloud();
+  addEventListener('blur', () => save());   // перешли в соседнее окно: там должны увидеть свежую игру
+  watchConflicts(); watchOtherTab(); activateCloud();
   if (src.offline) toast('Нет связи с облаком — играем с сохранения на устройстве, позже отправим');
   if (src.push) { save(); cloud.flush(); }
   // новая игра = чистый первый запуск: стираем сохранение и перезагружаем страницу (?fresh=1) — дальше всё как при первом открытии, с приветственным окном и паузой

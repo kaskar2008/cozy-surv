@@ -4,6 +4,7 @@ import { G } from '../game/state.js';
 import * as cloud from '../game/cloud.js';
 import { getMode, setMode, readCache, writeCache, readLocal, copyCloudToLocal, save } from '../game/save.js';
 import { openModal, closeModal, toast } from './ui.js';
+import { watchTab } from '../game/tabLock.js';
 
 const STICKY = { cls: 'narrow', sticky: true, noClose: true };
 const fmt = (t) => new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -143,17 +144,30 @@ function migrate() {
 // ---------- игра открыта на другом устройстве ----------
 // Занять сессию: остальные устройства этого аккаунта замрут.
 export function activateCloud() { if (getMode() === 'cloud') cloud.startSession().catch(() => { }); }
-function freezeHere() {
+// Игра здесь остановлена: окно не закрыть, пока игрок не заберёт её обратно.
+function frozenModal(title, why, resume) {
   G.frozen = true; G.noSave = true;
-  const body = h('div', { class: 'menu' },
-    h('p', null, 'Ты вошёл в игру с другого устройства, поэтому здесь она приостановлена: так сохранения не перепутаются.'),
-    h('p', { class: 'muted' }, 'Нажми «Продолжить здесь» — игра подтянется из облака и пойдёт на этом устройстве, а на остальных замрёт.'));
-  const go = h('button', { class: 'primary', onclick: async () => {
+  const go = h('button', { class: 'primary big', onclick: async () => {
     go.disabled = true; go.textContent = 'Загружаю…';
-    try { const r = await cloud.fetchSave(); if (r) takeRemote(r); else reloadClean(); } catch (e) { toast(cloud.errText(e)); go.disabled = false; go.textContent = '▶ Продолжить здесь'; }
+    try { await resume(); } catch (e) { toast(cloud.errText(e)); go.disabled = false; go.textContent = '▶ Продолжить здесь'; }
   } }, '▶ Продолжить здесь');
-  body.append(go);
-  openModal('🔒 Игра открыта на другом устройстве', body, STICKY);
+  openModal(title, h('div', { class: 'menu' }, h('p', null, '⏸ Здесь пауза'), go), { ...STICKY, note: why });
+}
+function freezeHere() {
+  if (G.frozen) return;
+  frozenModal('🔒 Игра открыта на другом устройстве', 'Играет только одно устройство, чтобы сохранения не перепутались. «Продолжить здесь» подтянет игру из облака, а там она замрёт.',
+    async () => { const r = await cloud.fetchSave(); if (r) takeRemote(r); else reloadClean(); });
+}
+
+// ---------- игра открыта в другой вкладке ----------
+export const RESUME_KEY = 'cozy-island-resume';   // после перезагрузки — сразу в игру, без главного экрана
+export function watchOtherTab() {
+  watchTab(() => {
+    if (G.frozen) return;
+    cloud.halt();   // иначе следом придёт «другое устройство» от своей же соседней вкладки
+    frozenModal('🔒 Игра открыта в другой вкладке', 'Играет и сохраняется только одна вкладка, чтобы прогресс не затирался. «Продолжить здесь» подхватит игру из неё, а там она замрёт.',
+      () => { try { sessionStorage.setItem(RESUME_KEY, '1'); } catch (e) { } reloadClean(); });
+  });
 }
 
 // ---------- конфликт: игру сохранили с другого устройства ----------

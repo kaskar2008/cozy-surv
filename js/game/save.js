@@ -4,6 +4,7 @@ import { rebuildOcc, T } from './world.js';
 import { hash2 } from '../core/util.js';
 import { b64, unb64 } from '../core/util.js';
 import * as cloud from './cloud.js';
+import { ownsSave } from './tabLock.js';
 
 const KEY = 'cozy-island-save-v1';
 const MODE_KEY = 'cozy-island-mode';
@@ -24,6 +25,7 @@ export const dayOf = () => Math.floor(G.t / DAY) + 1;
 export function hasSave() { try { const k = storeKey(); return !!k && !!localStorage.getItem(k); } catch (e) { return false; } }
 export function save() {
   if (G.noSave) return false;   // пока открыто приветственное окно, новая игра не сохраняется: перезагрузка снова покажет его
+  if (!ownsSave()) return false;   // игру уже запустили в другой вкладке: её прогресс не затираем
   const key = storeKey(); if (!key) return false;   // облачный режим, но аккаунт ещё не определён
   try {
     const data = {
