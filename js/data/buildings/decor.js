@@ -1,5 +1,7 @@
 import { reg } from './registry.js';
 import { P, box, cyl, cone, blob, shadow, line3, poly, plane, gable, pyramid, wallRect, lean, flame, curve3, ribbon, glow } from '../../core/iso.js';
+import { stamp, drawMesh, place } from '../../core/mesh.js';
+import { bigSunflowers, lavenderRows } from '../plants.js';
 import { shade, hash2 } from '../../core/util.js';
 import { cam } from '../../render/camera.js';
 
@@ -7,6 +9,15 @@ const pathBase = (c, b, col, spots, round = .16) => plane(c, 0, (g) => {
   g.fillStyle = col; g.beginPath(); g.roundRect(.02, .02, .96, .96, round); g.fill();
 });
 const DIRS = [[.5, 0], [1, .5], [.5, 1], [0, .5]];
+// Забор из секций Fantasy Town (модель идёт вдоль y длиной в клетку): прямой участок — целая секция, повороты и концы — половинки
+function fenceRuns(c, mask, partial) {
+  const run = (x, y, yaw, len) => stamp(c, 'town/fence', { at: [x, y], yaw, s: [1, 1, len] });
+  if (!mask) { if (!partial) run(.5, .5, Math.PI / 2, 1); return; }
+  const done = new Set();
+  if ((mask & 5) === 5) { run(.5, .5, 0, 1); done.add(0).add(2); }
+  if ((mask & 10) === 10) { run(.5, .5, Math.PI / 2, 1); done.add(1).add(3); }
+  DIRS.forEach(([x, y], i) => { if (mask & (1 << i) && !done.has(i)) run((x + .5) / 2, (y + .5) / 2, i % 2 ? Math.PI / 2 : 0, .5); });
+}
 
 reg([
   // ---------- дорожки ----------
@@ -26,36 +37,29 @@ reg([
     id: 'path_cobble', name: 'Каменная дорожка', cat: 'decor', icon: '⬜', cost: { stone: 1 }, flat: true, walk: true, drag: true, speed: 1.35, cozy: 0.5, h: 4, norot: true,
     desc: 'Булыжная мостовая: быстро и надёжно.',
     key: (b) => b.v % 4,
-    draw(c, b) { pathBase(c, b, '#8d8a85'); plane(c, 0, (g) => { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = shade('#b4b2ad', (hash2(b.v + i, j, 5) - .5) * .2); g.beginPath(); g.roundRect(.07 + i * .46, .07 + j * .46, .4, .4, .08); g.fill(); } }); },
+    draw(c, b) { pathBase(c, b, '#8d8a85'); stamp(c, 'nature/path_stone', { at: [.5, .5], z: .2, s: [.92, .7, 1.55], yaw: (b.v % 4) * Math.PI / 2 }); },
   },
   {
     id: 'path_wood', name: 'Деревянный настил', cat: 'decor', icon: '🟧', cost: { planks: 1 }, req: ['workbench'], flat: true, walk: true, drag: true, speed: 1.3, cozy: 0.5, h: 4, norot: true,
     desc: 'Дощатый настил — тёплый и аккуратный.',
     key: (b) => b.v % 3,
-    draw(c, b) { plane(c, 0, (g) => { for (let i = 0; i < 4; i++) { g.fillStyle = shade('#c08a58', (hash2(b.v, i, 6) - .5) * .18); g.fillRect(.03, .03 + i * .24, .94, .21); } }); },
+    draw(c, b) { stamp(c, 'survival/floor', { at: [.5, .5], k: 1.96, yaw: (b.v % 3) * Math.PI / 2 }); },
   },
   // ---------- ограды ----------
   {
     id: 'fence', name: 'Забор', cat: 'decor', icon: '🚧', cost: { sticks: 3 }, drag: true, norot: true, strand: 'fence', cozy: 0.4, h: 36,
     desc: 'Плетень из хвороста. Соединяется с соседними секциями. Хороший двор — это ещё и уют.',
     key: (b) => b.mask || 0,
-    draw(c, b) {
-      const m = b.mask || 0;
-      DIRS.forEach((p, i) => { if (m & (1 << i)) { for (const z of [7, 15]) line3(c, [.5, .5, z], [p[0], p[1], z], '#a9774a', 3); } });
-      box(c, .43, .43, 0, .14, .14, 22, '#8a6440');
-    },
+    draw(c, b) { fenceRuns(c, b.mask || 0); },
   },
   {
     id: 'gate', name: 'Калитка', cat: 'decor', icon: '🚪', cost: { planks: 2, nails: 1 }, req: ['workbench'], norot: true, walk: true, strand: 'fence', cozy: 0.8, h: 40,
     desc: 'Проход в заборе.',
     key: (b) => b.mask || 0,
     draw(c, b) {
-      const m = b.mask || 0;
-      DIRS.forEach((p, i) => { if (m & (1 << i)) { for (const z of [7, 15]) line3(c, [.5, .5, z], [p[0], p[1], z], '#a9774a', 3); } });
-      const ew = (m & 5) ? 'y' : 'x';
-      const a = ew === 'y' ? [.5, .15] : [.15, .5], e = ew === 'y' ? [.5, .85] : [.85, .5];
-      for (const p of [a, e]) box(c, p[0] - .06, p[1] - .06, 0, .12, .12, 28, '#6e4a30');
-      for (const z of [8, 16, 24]) line3(c, [a[0], a[1], z], [e[0], e[1], z], '#c08a58', 2.4);
+      const m = b.mask || 0, alongY = !!(m & 5);
+      stamp(c, 'town/fence-gate', { at: [.5, .5], yaw: alongY ? 0 : Math.PI / 2 });
+      fenceRuns(c, m & (alongY ? 10 : 5), true);   // боковые пролёты, если калитка стоит на углу
     },
   },
   {
@@ -130,17 +134,14 @@ reg([
   {
     id: 'signpost', name: 'Указатель', cat: 'decor', icon: '🪧', cost: { planks: 2, nails: 1 }, req: ['workbench'], h: 70, cozy: 1,
     desc: 'Деревянные стрелки в никуда — и ко всему сразу.',
-    draw(c) { shadow(c, .5, .5, .12, .12); cyl(c, .5, .5, 0, .04, 48, '#7b5535'); const K = 1 / 45.25 * Math.SQRT1_2; for (const [z, dx, col] of [[38, 1, '#c9915f'], [28, -1, '#b98557']]) { const w = 24 * dx; line3(c, [.5, .5, z], [.5 + w * K, .5 - w * K, z], col, 10); } },
+    draw(c) { shadow(c, .5, .5, .12, .12); stamp(c, 'survival/signpost-single', { at: [.5, .5], k: 2.65, yaw: Math.PI / 4 }); },
   },
   {
     id: 'snowman', name: 'Снеговик', cat: 'decor', icon: '⛄', cost: {}, seasons: [3], h: 76, cozy: 4,
     desc: 'Лепится только зимой (бесплатно!) и тает с приходом весны. Бесценная часть зимнего уюта.',
     draw(c) {
-      shadow(c, .5, .5, .3, .14); blob(c, .5, .5, 11, 15, 11, '#f4f8fa', { lo: '#cfdde3' }); blob(c, .5, .5, 29, 11, 9, '#f4f8fa', { lo: '#cfdde3' }); blob(c, .5, .5, 44, 8, 7, '#f4f8fa', { lo: '#cfdde3' });
-      cyl(c, .5, .5, 50, .17, 3, '#2a2a30'); cyl(c, .5, .5, 53, .1, 8, '#2a2a30');
-      line3(c, [.56, .56, 45], [.7, .7, 43], '#f08a3c', 3.6); blob(c, .46, .58, 47, 1.5, 1.5, '#2a2a30'); blob(c, .58, .46, 47, 1.5, 1.5, '#2a2a30');
-      for (const z of [30, 22]) blob(c, .6, .6, z, 1.5, 1.5, '#2a2a30');
-      line3(c, [.28, .5, 32], [.1, .5, 40], '#6e4a30', 1.8); line3(c, [.72, .5, 32], [.9, .5, 40], '#6e4a30', 1.8);
+      shadow(c, .5, .5, .3, .14);
+      stamp(c, 'holiday/snowman', { at: [.5, .5], k: .9, yaw: Math.PI / 4 });
     },
   },
   {
@@ -160,8 +161,13 @@ reg([
     id: 'lantern', name: 'Фонарик со свечой', cat: 'light', icon: '🏮', cost: { wax: 2, glass: 1, sticks: 2 }, req: ['kiln'], h: 60, cozy: 3, drag: true,
     desc: 'Стеклянный фонарь со свечой: зажигается в сумерках сам и светит тёплым светом. Без проводов.',
     light: { r: 3.6, col: '#ffbf66', on: 'dusk', flick: 1 },
-    draw(c) { shadow(c, .5, .5, .14, .14); cyl(c, .5, .5, 0, .05, 22, '#5a4a3a'); box(c, .38, .38, 22, .24, .24, 16, '#d8eef6', { top: '#fff', left: 'rgba(210,235,245,.8)', right: 'rgba(160,200,220,.8)' }); box(c, .34, .34, 38, .32, .32, 3, '#3a3a40'); },
-    anim(c, b, t, o) { if (o.dusk) { flame(c, .5, .5, 25, 3.4, t, b.id); } },
+    draw(c) { shadow(c, .5, .5, .14, .14); stamp(c, 'town/lantern', { at: [.5, .5], k: .75 }); },
+    anim(c, b, t, o) {
+      // в сумерках загораются стёкла фонаря: те же треугольники, чуть крупнее и светящиеся
+      if (!o.dusk) return;
+      const col = Math.sin(t * 7 + b.id) > 0 ? '#ffd98a' : '#ffd07a';
+      drawMesh(c, 'town/lantern', place('town/lantern', { at: [.5, .5], k: .75, s: [1.05, 1, 1.05] }), { to: 'emi', paint: (k) => (k === '#d2d2e4' ? col : null) });
+    },
   },
   {
     id: 'paper_lantern', name: 'Бумажный фонарик', cat: 'light', icon: '🎑', cost: { cloth: 2, wood: 2, wax: 1 }, req: ['workbench'], h: 90, cozy: 4, drag: true,
@@ -183,30 +189,14 @@ reg([
   {
     id: 'sunflowers', name: 'Подсолнухи', cat: 'decor', icon: '🌻', cost: { flowers: 3, sticks: 2 }, h: 70, cozy: 3, drag: true,
     desc: 'Высокие подсолнухи тянутся к солнцу. Пчёлы их обожают.',
-    tags: ['flowerpatch'], key: (b, o) => `${b.v % 3}|${o.season === 3 ? 1 : 0}`,
-    draw(c, b, o) {
-      shadow(c, .5, .5, .34, .12);
-      const pts = [[.3, .35, 52], [.68, .3, 60], [.5, .62, 56], [.25, .72, 46], [.75, .7, 50]];
-      for (const [x, y, hh] of pts) {
-        line3(c, [x, y, 0], [x, y, hh], o.season === 3 ? '#9a8a6a' : '#5da84e', 2.6);
-        blob(c, x - 5 / 64, y + 5 / 64, hh * .45, 5, 2.6, o.season === 3 ? '#8aa07a' : '#6aae56');
-        if (o.season === 3) continue;
-        for (let i = 0; i < 10; i++) { const a = i * .628; blob(c, x + Math.cos(a) * 6.5 / 45.25, y + Math.sin(a) * 6.5 / 45.25, hh - 1, 3.4, 2.6, '#f5c42a'); }
-        blob(c, x, y, hh + 1, 4.6, 4.2, '#6a4a2a');
-      }
-    },
+    tags: ['flowerpatch'], key: (b, o) => String(o.season === 3 ? 1 : 0),
+    draw: bigSunflowers,
   },
   {
     id: 'lavender', name: 'Лаванда', cat: 'decor', icon: '💜', cost: { flowers: 3, fiber: 1 }, h: 40, cozy: 3, drag: true,
     desc: 'Ряды душистой лаванды. Пахнет летом.',
     tags: ['flowerpatch'], key: (b, o) => String(o.season === 3 ? 1 : 0),
-    draw(c, b, o) {
-      shadow(c, .5, .5, .38, .1);
-      for (const y of [.28, .5, .72]) for (let i = 0; i < 4; i++) {
-        const X = .18 + i * .22;
-        for (let j = 0; j < 3; j++) { const a = j * 2.1 + i, ox = Math.cos(a) * .045, oy = Math.sin(a) * .045; line3(c, [X, y, 0], [X + ox, y + oy, 10], o.season === 3 ? '#a0a08a' : '#7aa860', 2); if (o.season !== 3) blob(c, X + ox, y + oy, 14, 2, 4.6, '#9a7ad8'); }
-      }
-    },
+    draw: lavenderRows,
   },
   {
     id: 'book_box', name: 'Книжный ящик', cat: 'decor', icon: '📚', cost: { planks: 3, glass: 1, nails: 1 }, req: ['workbench'], h: 70, cozy: 3,
@@ -229,14 +219,7 @@ reg([
   {
     id: 'rowboat', name: 'Лодка', cat: 'decor', icon: '🛶', size: [2, 1], cost: { planks: 8, nails: 2, rope: 1 }, req: ['workbench'], water: true, shore: true, h: 40, cozy: 4,
     desc: 'Деревянная лодка у берега. Покачивается на воде — выглядит очень умиротворённо.',
-    draw(c, b) {
-      const w = b.cw;
-      box(c, .22, .24, 1, w - .44, .52, 3, '#7a5233');
-      box(c, .12, .3, 4, w - .24, .06, 10, '#9a6a44'); box(c, .12, .64, 4, w - .24, .06, 10, '#9a6a44');
-      box(c, .1, .3, 4, .06, .4, 10, '#8a5a38'); box(c, w - .16, .3, 4, .06, .4, 10, '#8a5a38');
-      box(c, .5, .3, 9, .12, .4, 2.4, '#b98557'); box(c, w - .8, .3, 9, .12, .4, 2.4, '#b98557');
-      line3(c, [.7, .5, 8], [1.5, .6, 26], '#c9a578', 2.4);
-    },
+    draw(c, b) { stamp(c, 'nature/canoe', { at: [b.cw / 2, .5], z: 2, k: 1.58, yaw: Math.PI / 2 }); },
     anim(c, b, t) { cyl(c, b.cw / 2, .5, -2, (34 + Math.sin(t * 1.5) * 2) / 45.25 * 1.2, .5, 'rgba(255,255,255,.28)'); },
   },
 ]);

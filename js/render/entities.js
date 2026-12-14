@@ -1,6 +1,7 @@
 // Персонаж, питомцы, путник — собираются каждый кадр из 3D-примитивов (чиби-стиль).
 // Локальная система: +x — вперёд, y — вбок, высота в пикселях; размеры по земле в пикселях делятся на KX.
-import { box, blob, cyl, cone, line3, shadow, KX } from '../core/iso.js';
+import { box, blob, cyl, line3, shadow, KX, KZ } from '../core/iso.js';
+import { drawMesh, meshData } from '../core/mesh.js';
 import { shade } from '../core/util.js';
 import { drawEmoji } from '../core/emoji.js';
 import { HUNGRY } from '../data/pets.js';
@@ -93,26 +94,80 @@ export function buildPlayer(c, p, t, pose) {
   if (p.fx === 'bathe') { ball(c, 0, 0, 22, 7.2, 7.2, '#f2cfa5'); ball(c, -1.4, 0, 24, 7.7, 7.2, '#6a4a34'); return; }
   person(c, { moving: p.moving, fx: p.fx, shirt: SHIRTS[p.outfit.shirt % SHIRTS.length], hat: p.outfit.hat, prog: p.workT }, t);
 }
+// ───────── модели из паков с нашими анимациями (без скелета: части поворачиваются вокруг своих шарниров) ─────────
+// Модель смотрит в +z, у нас вперёд +x: вперёд = z, вбок = −x
+const turn = (p, piv, ax, az) => {   // поворот вокруг шарнира: сначала развести (вокруг z), потом качнуть вперёд-назад (вокруг x)
+  let x = p[0] - piv[0], y = p[1] - piv[1], z = p[2] - piv[2];
+  if (az) { const c = Math.cos(az), s = Math.sin(az); [x, y] = [x * c - y * s, x * s + y * c]; }
+  if (ax) { const c = Math.cos(ax), s = Math.sin(ax); [y, z] = [y * c - z * s, y * s + z * c]; }
+  return [x + piv[0], y + piv[1], z + piv[2]];
+};
+const local = (p, k) => [p[2] * k, -p[0] * k, p[1] * k * KZ];   // точка модели -> [вперёд, вбок (клетки), высота px]
+
+// Путник — Rogue (KayKit): идёт или сидит у костра. Руки в файле раскинуты буквой Т — опускаем их
+const ROGUE = 'kaykit/Rogue_Hooded', RK = .5;
 export function buildTraveler(c, n, t, pose) {
   place(c, n, pose);
-  person(c, { moving: n.moving, fx: n.sit ? 'sit' : null, shirt: '#6a5a8a', cloak: '#5a4a7a', hat: 0, hair: '#8a8a8a' }, t);
-  bc(c, -8, 0, 12, 6, 9, 13, '#8a6440');
+  shadow(c, 0, 0, .28, .22);
+  const sit = n.sit, walk = n.moving && !sit, ph = t * 9;
+  const bob = walk ? Math.abs(Math.sin(ph)) * .08 : Math.sin(t * 2.2) * .02;
+  const { parts } = meshData(ROGUE);
+  const drop = sit ? parts.legL.pivot[1] - .17 : 0;   // сидя опускаемся до земли, ноги вытянуты вперёд
+  const part = (name, ax = 0, az = 0, piv = parts[name].pivot) => drawMesh(c, ROGUE, (x, y, z) => {
+    const q = piv ? turn([x, y, z], piv, ax, az) : [x, y, z];
+    return local([q[0], q[1] - drop + bob, q[2]], RK);
+  }, { part: name });
+  part('main');
+  part('head', sit ? Math.sin(t * .7) * .06 + .05 : 0);
+  for (const [name, side] of [['armL', 1], ['armR', -1]]) {
+    const piv = parts[name].pivot, sgn = Math.sign(piv[0]) || side;
+    part(name, sit ? -.45 : walk ? Math.sin(ph) * .5 * side : Math.sin(t * 2.2) * .04, -1.25 * sgn);
+  }
+  for (const [name, side] of [['legL', 1], ['legR', -1]]) part(name, sit ? -1.5 : walk ? -Math.sin(ph) * .55 * side : 0);
+}
+
+// Кот и пёс (Kenney Cube Pets): окрас берётся из pet.col — красим только «шерсть», морда, глаза и нос остаются своими
+const PET_K = .3;
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const fur = {
+  cat: ([r, g, b]) => Math.abs(r - g) < 20 && b >= r && b - r < 50 && g > 0x5c && g < 0xb0,   // серо-голубая шерсть
+  dog: ([r, g, b]) => r > g && g > b && r - b > 40,                                           // рыжая (розовое не трогаем: там b > g)
+};
+const FUR_MID = { cat: 0x74, dog: 0x80 };   // средняя яркость шерсти в исходной модели
+const coats = new Map();
+function coat(kind, col) {
+  let f = coats.get(kind + col);
+  if (!f) {
+    const memo = new Map();
+    coats.set(kind + col, f = (s) => {
+      let out = memo.get(s);
+      if (!out) { const v = rgb(s); memo.set(s, out = fur[kind](v) ? shade(col, ((v[0] + v[1] + v[2]) / 3 - FUR_MID[kind]) / 320) : s); }
+      return out;
+    });
+  }
+  return f;
 }
 export function buildPet(c, pet, t, pose) {
   place(c, pet, pose);
-  const cat = pet.kind === 'cat', col = pet.col || (cat ? '#e8a05a' : '#c9915f'), dk = shade(col, -.25);
+  const kind = pet.kind === 'cat' ? 'cat' : 'dog', id = 'pets/animal-' + kind;
+  const paint = coat(kind, pet.col || (kind === 'cat' ? '#e8a05a' : '#c9915f'));
   shadow(c, 0, 0, .22, .2);
-  if (pet.sleep) {
-    ball(c, 0, 0, 5, 10, 6, col); ball(c, 7, 0, 5, 5, 4, shade(col, -.15));
-    return;
+  const { parts } = meshData(id), sleep = pet.sleep, walk = pet.moving && !sleep;
+  const bob = walk ? Math.abs(Math.sin(t * 12)) * .12 : 0;
+  // во сне лежит: тело на земле, лапы поджаты, дышит
+  const drop = sleep ? .17 : 0, squash = sleep ? .82 + Math.sin(t * 2) * .025 : 1;
+  const out = (q) => local([q[0], (q[1] - drop) * squash + bob, q[2]], PET_K);
+  const part = (name, f) => drawMesh(c, id, (x, y, z) => out(f ? f([x, y, z]) : [x, y, z]), { part: name, paint });
+  part('main');
+  if (parts.tail) {   // хвост кота покачивается из стороны в сторону
+    const piv = parts.tail.pivot, a = Math.sin(t * (walk ? 7 : 2.5)) * (sleep ? .03 : .28), cs = Math.cos(a), sn = Math.sin(a);
+    part('tail', ([x, y, z]) => [piv[0] + (x - piv[0]) * cs + (z - piv[2]) * sn, y, piv[2] - (x - piv[0]) * sn + (z - piv[2]) * cs]);
   }
-  const bob = pet.moving ? Math.abs(Math.sin(t * 12)) * 1.6 : 0, sw = pet.moving ? Math.sin(t * 12) * 2 : 0;
-  ball(c, -2, 0, 9 + bob, 7.5, 5, col); ball(c, 3, 0, 9.5 + bob, 6, 5, col);
-  for (const [lx, ly, s] of [[4, 2.6, 1], [4, -2.6, -1], [-5, 2.6, -1], [-5, -2.6, 1]]) bc(c, lx + sw * s, ly, 0, 2.4, 2.4, 7 + bob, col);
-  ball(c, 9, 0, 13 + bob, cat ? 4.6 : 5, cat ? 4.4 : 4.8, col);
-  if (cat) { cone(c, 9 * U, 2.6 * U, 15 + bob, 1.6 * U, 5, col); cone(c, 9 * U, -2.6 * U, 15 + bob, 1.6 * U, 5, col); rod(c, [-8, 0, 10 + bob], [-14, 0, 18 + Math.sin(t * 3) * 3], col, 2.4); }
-  else { bc(c, 8, 4.4, 9 + bob, 2.4, 1.6, 6, dk); bc(c, 8, -4.4, 9 + bob, 2.4, 1.6, 6, dk); bc(c, 13, 0, 11 + bob, 3, 3, 2.6, '#3a2a22'); rod(c, [-8, 0, 11 + bob], [-13, 0, 16 + Math.sin(t * 9) * 2], col, 2.6); }
-  bc(c, 12, 2, 14 + bob, 1.2, 1.4, 1.8, '#2a1e1e'); bc(c, 12, -2, 14 + bob, 1.2, 1.4, 1.8, '#2a1e1e');
+  for (const [name, side] of [['leg_front_left', 1], ['leg_front_right', -1], ['leg_back_left', -1], ['leg_back_right', 1]]) {
+    const piv = parts[name].pivot;
+    if (sleep) part(name, ([x, y, z]) => [x, drop + (y - .05) * .25, z]);   // лапы спрятаны под телом
+    else part(name, walk ? (q) => turn(q, piv, Math.sin(t * 12) * .6 * side, 0) : null);
+  }
 }
 
 // ───────── оверлеи в экранных координатах ─────────

@@ -1,6 +1,8 @@
 import { reg } from './registry.js';
 import { P, box, cyl, cone, blob, shadow, line3, poly, plane, gable, pyramid, wallRect, lean, curve3, ribbon, glow } from '../../core/iso.js';
 import { shade } from '../../core/util.js';
+import { stamp } from '../../core/mesh.js';
+import { hut, hutGlow } from './cabin.js';
 
 const WIN = '#bfe6f2', WOOD = '#6b4328';
 function windowGlow(c, side, pos, u0, u1, z0, z1) { wallRect(c, side, pos + .03, u0, u1, z0, z1, '#ffd27a'); }
@@ -21,21 +23,10 @@ reg([
       const w = b.cw, d = b.cd;
       shadow(c, w / 2, d / 2, .62 * w, .22);
       if (b.lvl === 1) {
-        plane(c, 0, (g) => { g.fillStyle = '#8a6a48'; g.beginPath(); g.roundRect(.08, .08, 1.84, 1.84, .1); g.fill(); });
-        pyramid(c, .1, .1, 0, 1.8, 1.8, 56, .08, '#d9b878');
-        poly(c, [P(.62, 1.98, 0), P(1.38, 1.98, 0), P(1, 1.34, 38)], '#3a2a22');
-        poly(c, [P(.7, 1.98, 0), P(1.3, 1.98, 0), P(1, 1.46, 32)], '#241a16');
-        line3(c, [1, 1, 56], [1, 1, 70], '#7b5535', 2.6);
-        poly(c, [P(1, 1, 70), P(1, 1, 62), P(1.45, 1.1, 66)], '#e0584a');
-        line3(c, [.1, 2, 0], [.1, 2.3, 0], '#7b5535', 2);
+        stamp(c, 'nature/tent_detailedOpen', { at: [w / 2, d / 2], k: 2.2 });
       } else if (b.lvl === 2) {
-        box(c, .05, .05, 0, 2.9, 2.9, 7, '#8d8f95', { tex: 'stone' });
-        box(c, .1, .1, 7, 2.8, 2.8, 38, '#b98557', { tex: 'logs' });
-        wallRect(c, 'L', 2.9, 1.15, 1.85, 7, 33, WOOD, '#4a2c18');
-        for (const [a, bb] of [[.3, .85], [2.1, 2.65]]) wallRect(c, 'L', 2.9, a, bb, 20, 36, WIN, WOOD);
-        for (const [a, bb] of [[.5, 1.1], [1.8, 2.4]]) wallRect(c, 'R', 2.9, a, bb, 20, 36, WIN, WOOD);
-        box(c, 1.05, 2.9, 0, .9, .35, 3, '#a9876a');
-        gable(c, -.06, -.06, 45, 3.12, 3.12, 36, .22, '#a5503e', '#c79a6a', 'x');
+        hut(c, { windows: true, rise: .85 });
+        box(c, 1.05, 2.82, 0, .9, .35, 3, '#a9876a');   // ступенька у двери
       } else {
         box(c, .05, .05, 0, 3.9, 3.9, 10, '#8d8f95', { tex: 'stone' });
         box(c, .1, .1, 10, 3.8, 3.8, 42, '#e8d6b6');
@@ -51,10 +42,9 @@ reg([
     },
     anim(c, b, t, o) {
       if (!(b.st.glow && o.dusk) || b.lvl === 1) return;
-      const a = 0.55 + 0.1 * Math.sin(t * 2);
-      c.save(); c.globalAlpha = a;
-      if (b.lvl === 2) { for (const [x, y] of [[.3, .85], [2.1, 2.65]]) windowGlow(c, 'L', 2.9, x, y, 20, 36); for (const [x, y] of [[.5, 1.1], [1.8, 2.4]]) windowGlow(c, 'R', 2.9, x, y, 20, 36); }
-      else { for (const [x, y] of [[.4, 1.1], [2.9, 3.6]]) windowGlow(c, 'L', 3.9, x, y, 22, 40); for (const [x, y] of [[.5, 1.2], [1.6, 2.3], [2.7, 3.4]]) windowGlow(c, 'R', 3.9, x, y, 22, 40); windowGlow(c, 'L', 4.04, 1.75, 2.25, 60, 68); }
+      if (b.lvl === 2) return hutGlow(c);
+      c.save(); c.globalAlpha = 0.55 + 0.1 * Math.sin(t * 2);
+      for (const [x, y] of [[.4, 1.1], [2.9, 3.6]]) windowGlow(c, 'L', 3.9, x, y, 22, 40); for (const [x, y] of [[.5, 1.2], [1.6, 2.3], [2.7, 3.4]]) windowGlow(c, 'R', 3.9, x, y, 22, 40); windowGlow(c, 'L', 4.04, 1.75, 2.25, 60, 68);
       c.restore();
     },
   },
@@ -64,9 +54,7 @@ reg([
     tags: ['chimney'], validAdj: 'home2',
     draw(c) {
       shadow(c, .5, .5, .3, .18);
-      box(c, .2, .2, 0, .6, .6, 78, '#a8553f', { tex: 'brick' });
-      box(c, .13, .13, 78, .74, .74, 6, '#7a3c2e');
-      plane(c, 84, (g) => { g.fillStyle = '#2a2220'; g.fillRect(.3, .3, .4, .4); });
+      stamp(c, 'town/chimney', { at: [.5, .5], k: 2.14 });
     },
   },
   {

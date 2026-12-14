@@ -1,5 +1,6 @@
 import { reg } from './registry.js';
 import { P, box, cyl, blob, shadow, line3, poly, plane, gable, pyramid, wallRect, lean, flame, curve3, ribbon, glow } from '../../core/iso.js';
+import { stamp } from '../../core/mesh.js';
 import { shade } from '../../core/util.js';
 
 const busyBadge = (b) => (b.st.done > 0 ? '✨' : null);
@@ -11,10 +12,7 @@ reg([
     station: 'workbench',
     draw(c, b) {
       const w = b.cw; shadow(c, w / 2, .5, .6 * w, .16);
-      for (const x of [.1, w - .22]) { box(c, x, .12, 0, .12, .12, 18, '#6e4a30'); box(c, x, .76, 0, .12, .12, 18, '#6e4a30'); }
-      box(c, .0, .06, 18, w, .88, 6, '#b98557', { tex: 'planks' });
-      box(c, .12, .62, 24, .5, .1, 3, '#b0b4ba'); box(c, .7, .3, 24, .14, .5, 8, '#8a6440'); box(c, w - .5, .2, 24, .3, .26, 3, '#6b4328');
-      line3(c, [1.1, .3, 25], [1.5, .55, 25], '#c9ccd2', 2.4);
+      stamp(c, 'survival/workbench', { at: [w / 2, .5], k: 2.8, s: [2, 1, 1] });
     },
     anim(c, b, t) { if (b.st.cur) { const z = 30 + Math.abs(Math.sin(t * 7)) * 5; box(c, .88, .48, z, .04, .04, 7, '#6e4a30'); box(c, .8, .44, z + 6, .2, .12, 4, '#8c8f96'); } },
     badge: busyBadge,

@@ -1,7 +1,10 @@
 import { reg } from './registry.js';
 import { plant, plotKey, stageOf } from './common.js';
 import { CROPS } from '../crops.js';
+import { tulipBox } from '../plants.js';
 import { P, box, cyl, blob, shadow, line3, poly, plane, gable, pyramid, wallRect, lean, cone, curve3, ribbon, glow } from '../../core/iso.js';
+import { drawMesh } from '../../core/mesh.js';
+import { KZ } from '../../core/iso.js';
 import { shade } from '../../core/util.js';
 
 const soil = (b, i = 0) => (b.st.plots[i].moist > 0.3 ? '#6a4a32' : '#8a6644');
@@ -88,14 +91,8 @@ reg([
     id: 'flower_bed', name: 'Клумба', cat: 'farm', icon: '🌷', cost: { flowers: 3, stone: 2 }, h: 40, ph: 0, cozy: 3, drag: true,
     desc: 'Яркая клумба. Радует глаз, а пчёлы вокруг неё делают мёд быстрее.',
     tags: ['flowerpatch'],
-    key: (b) => b.v % 5,
-    draw(c, b) {
-      shadow(c, .5, .5, .42, .12);
-      plane(c, 0, (g) => { g.fillStyle = '#6a4a32'; g.beginPath(); g.roundRect(.06, .06, .88, .88, .2); g.fill(); g.strokeStyle = '#9ea1a8'; g.lineWidth = .08; g.stroke(); });
-      const cols = [['#f08ac0', '#ffffff'], ['#f5d34a', '#f08a4a'], ['#8aa8f0', '#f0a8e0'], ['#ff7a6a', '#ffe08a'], ['#c3a6ee', '#ffffff']][b.v % 5];
-      const pts = [[.3, .3], [.65, .28], [.5, .5], [.28, .68], [.7, .66]];
-      pts.forEach(([x, y], i) => { const h = 13 + (i % 2) * 3; line3(c, [x, y, 0], [x, y, h - 2], '#5da84e', 1.6); const cc = cols[i % 2]; for (let k = 0; k < 5; k++) { const a = k * 1.2566; blob(c, x + Math.cos(a) * 3.2 / 45.25, y + Math.sin(a) * 3.2 / 45.25, h - 1, 2.4, 2.4, cc); } blob(c, x, y, h, 1.8, 1.8, '#f5a623'); });
-    },
+    key: (b, o) => `${b.v % 5}|${o.season === 3 ? 1 : 0}`,
+    draw: tulipBox,
   },
   {
     id: 'beehive', name: 'Улей', cat: 'farm', icon: '🐝', cost: { wood: 8, planks: 3, cloth: 1 }, req: ['workbench'], h: 50, cozy: 3,
@@ -183,16 +180,12 @@ reg([
       wallRect(c, 'L', 1.55, .85, 1.15, 14, 38, '#6b4328', '#3a2a22'); wallRect(c, 'R', 1.55, .8, 1.2, 44, 58, '#bfe6f2', '#6b4328');
     },
     anim(c, b, t) {
-      const sp = b.st.on ? t * .9 : t * .12, K = 1 / 45.25 * Math.SQRT1_2, hub = [1.6, 1.6, 78];
-      const pt = (r, w, th) => { const H = r * Math.cos(th) - w * Math.sin(th), Z = r * Math.sin(th) + w * Math.cos(th); return P(hub[0] + H * K, hub[1] - H * K, hub[2] + Z + 0); };
-      for (let i = 0; i < 4; i++) {
-        const th = sp + i * Math.PI / 2;
-        const t0 = pt(0, 0, th), t1 = pt(54, 0, th);
-        line3(c, [t0.w[0], t0.w[1], t0.w[2]], [t1.w[0], t1.w[1], t1.w[2]], '#7b5535', 3);
-        poly(c, [pt(8, 1.5, th), pt(10, 15, th), pt(50, 15, th), pt(52, 1.5, th)], '#f3ead2');
-        for (const [u0, v0, u1, v1] of [[8, 1.5, 52, 1.5], [10, 15, 50, 15]]) { const a = pt(u0, v0, th), b2 = pt(u1, v1, th); line3(c, [a.w[0], a.w[1], a.w[2]], [b2.w[0], b2.w[1], b2.w[2]], '#d9cfb2', 2.4); }
-      }
-      blob(c, hub[0] + 1 * K * 8, hub[1] - 1 * K * 8, hub[2], 4.5, 4.5, '#5a3d26');
+      // лопасти из Fantasy Town: диск модели в плоскости yz, ось — x; разворачиваем на камеру и крутим вокруг оси
+      const sp = b.st.on ? t * .9 : t * .12, cs = Math.cos(sp), sn = Math.sin(sp), k = .84, D = Math.SQRT1_2;
+      drawMesh(c, 'town/windmill', (x, y, z) => {
+        const u = (y * cs - z * sn) * k, v = (y * sn + z * cs) * k, f = x * k;   // u — вверх, v — вбок, f — вперёд
+        return [1.6 + (f - v) * D, 1.6 + (f + v) * D, 78 + u * KZ];
+      });
     },
   },
   {

@@ -1,5 +1,6 @@
 import { reg } from './registry.js';
 import { P, box, cyl, cone, blob, shadow, line3, poly, plane, gable, pyramid, flame, wallRect, diamond, curve3, ribbon, glow } from '../../core/iso.js';
+import { stamp } from '../../core/mesh.js';
 import { shade } from '../../core/util.js';
 
 reg([
@@ -41,9 +42,7 @@ reg([
     sit: { mood: 8, dur: 14 },
     draw(c, b) {
       const w = b.cw; shadow(c, w / 2, .5, .5 * w, .14);
-      for (const x of [.15, w - .25]) { box(c, x, .22, 0, .1, .56, 14, '#6e4a30'); }
-      box(c, .05, .12, 14, w - .1, .76, 4, '#c08a58', { tex: 'planks' });
-      box(c, .05, .12, 18, w - .1, .08, 14, '#b27c4c', { tex: 'planks' });
+      stamp(c, 'holiday/bench', { at: [w / 2, .5], k: 1.12, s: [1.5, 1, 1] });
     },
   },
   {
@@ -75,9 +74,7 @@ reg([
     station: 'drying',
     draw(c, b) {
       const w = b.cw; shadow(c, w / 2, .5, .5 * w, .12);
-      for (const x of [.1, w - .1]) { line3(c, [x, .35, 0], [x, .5, 46], '#7b5535', 3); line3(c, [x, .65, 0], [x, .5, 46], '#7b5535', 3); }
-      line3(c, [.1, .5, 44], [w - .1, .5, 44], '#8a6440', 3);
-      for (let i = 0; i < 5; i++) { const x = .25 + i * (w - .5) / 4; line3(c, [x, .5, 44], [x, .5, 30 + (i % 2) * 4], '#6aa655', 2.2); blob(c, x, .5, 27 + (i % 2) * 4, 3.4, 4.4, i % 2 ? '#c34a3a' : '#7a5ad0'); }
+      stamp(c, 'survival/campfire-fishing-stand', { at: [w / 2, .5], k: 4.2 });
     },
   },
   {

@@ -1,0 +1,252 @@
+{
+  "player": {
+    "name": "Игрок",
+    "variant": "ours",
+    "model": null
+  },
+  "traveler": {
+    "name": "Путник",
+    "variant": "B",
+    "model": "kaykit/Rogue_Hooded"
+  },
+  "cat": {
+    "name": "Кот",
+    "variant": "A",
+    "model": "pets/animal-cat"
+  },
+  "dog": {
+    "name": "Пёс",
+    "variant": "A",
+    "model": "pets/animal-dog"
+  },
+  "chicken": {
+    "name": "Курица",
+    "variant": "ours",
+    "model": null
+  },
+  "home:1": {
+    "name": "Палатка",
+    "variant": "B",
+    "model": "nature/tent_detailedOpen"
+  },
+  "home:2": {
+    "name": "Хижина",
+    "variant": "A",
+    "model": "holiday/cabin-wall+holiday/cabin-doorway+holiday/cabin-window-a+holiday/cabin-corner+holiday/cabin-roof"
+  },
+  "chimney": {
+    "name": "Дымоход",
+    "variant": "A",
+    "model": "town/chimney"
+  },
+  "porch": {
+    "name": "Крыльцо",
+    "variant": "ours",
+    "model": null
+  },
+  "campfire": {
+    "name": "Костёр",
+    "variant": "ours",
+    "model": null
+  },
+  "log_seat": {
+    "name": "Пенёк-сиденье",
+    "variant": "ours",
+    "model": null
+  },
+  "bench": {
+    "name": "Скамейка",
+    "variant": "A",
+    "model": "holiday/bench"
+  },
+  "hammock": {
+    "name": "Гамак",
+    "variant": "ours",
+    "model": null
+  },
+  "woodshed": {
+    "name": "Дровница",
+    "variant": "ours",
+    "model": null
+  },
+  "drying_rack": {
+    "name": "Сушилка",
+    "variant": "A",
+    "model": "survival/campfire-fishing-stand"
+  },
+  "crate": {
+    "name": "Ящик",
+    "variant": "A",
+    "model": "survival/box"
+  },
+  "barrel": {
+    "name": "Бочка",
+    "variant": "ours",
+    "model": null
+  },
+  "shed": {
+    "name": "Сарай",
+    "variant": "ours",
+    "model": null
+  },
+  "cellar": {
+    "name": "Погреб",
+    "variant": "A",
+    "model": "survival/floor-hole"
+  },
+  "rain_collector": {
+    "name": "Дождесборник",
+    "variant": "ours",
+    "model": null
+  },
+  "fountain": {
+    "name": "Фонтан",
+    "variant": "ours",
+    "model": null
+  },
+  "dock": {
+    "name": "Причал",
+    "variant": "ours",
+    "model": null
+  },
+  "plot": {
+    "name": "Грядка",
+    "variant": "ours",
+    "model": null
+  },
+  "raised_bed": {
+    "name": "Высокая грядка",
+    "variant": "ours",
+    "model": null
+  },
+  "windmill": {
+    "name": "Ветряная мельница",
+    "variant": "A",
+    "model": "town/windmill"
+  },
+  "oak_sapling": {
+    "name": "Саженец дерева",
+    "variant": "B",
+    "model": "nature/tree_oak"
+  },
+  "apple_sapling": {
+    "name": "Яблоня",
+    "variant": "ours",
+    "model": null
+  },
+  "workbench": {
+    "name": "Верстак",
+    "variant": "A",
+    "model": "survival/workbench"
+  },
+  "ferment": {
+    "name": "Бродильная бочка",
+    "variant": "ours",
+    "model": null
+  },
+  "quern": {
+    "name": "Жернова",
+    "variant": "ours",
+    "model": null
+  },
+  "lantern": {
+    "name": "Фонарик со свечой",
+    "variant": "B",
+    "model": "town/lantern"
+  },
+  "paper_lantern": {
+    "name": "Бумажный фонарик",
+    "variant": "ours",
+    "model": null
+  },
+  "string_lights": {
+    "name": "Гирлянда",
+    "variant": "ours",
+    "model": null
+  },
+  "path_dirt": {
+    "name": "Тропинка",
+    "variant": "ours",
+    "model": null
+  },
+  "path_cobble": {
+    "name": "Каменная дорожка",
+    "variant": "A",
+    "model": "nature/path_stone"
+  },
+  "path_wood": {
+    "name": "Деревянный настил",
+    "variant": "B",
+    "model": "survival/floor"
+  },
+  "fence": {
+    "name": "Забор",
+    "variant": "B",
+    "model": "town/fence"
+  },
+  "gate": {
+    "name": "Калитка",
+    "variant": "B",
+    "model": "town/fence-gate"
+  },
+  "hedge": {
+    "name": "Живая изгородь",
+    "variant": "ours",
+    "model": null
+  },
+  "statue": {
+    "name": "Каменный кот",
+    "variant": "ours",
+    "model": null
+  },
+  "signpost": {
+    "name": "Указатель",
+    "variant": "A",
+    "model": "survival/signpost-single"
+  },
+  "snowman": {
+    "name": "Снеговик",
+    "variant": "A",
+    "model": "holiday/snowman"
+  },
+  "cat_house": {
+    "name": "Кошкин дом",
+    "variant": "ours",
+    "model": null
+  },
+  "rowboat": {
+    "name": "Лодка",
+    "variant": "A",
+    "model": "nature/canoe"
+  },
+  "garden_set": {
+    "name": "Столик с зонтом",
+    "variant": "ours",
+    "model": null
+  },
+  "sauna": {
+    "name": "Баня",
+    "variant": "A",
+    "model": "holiday/cabin-wall+holiday/cabin-doorway+holiday/cabin-roof"
+  },
+  "flower_bed": {
+    "name": "Клумба",
+    "variant": "A",
+    "model": "own/tulipBox"
+  },
+  "bush_sapling": {
+    "name": "Ягодный куст",
+    "variant": "B",
+    "model": "own/leafBush"
+  },
+  "sunflowers": {
+    "name": "Подсолнухи",
+    "variant": "A",
+    "model": "own/bigSunflowers"
+  },
+  "lavender": {
+    "name": "Лаванда",
+    "variant": "B",
+    "model": "own/lavenderRows"
+  }
+}

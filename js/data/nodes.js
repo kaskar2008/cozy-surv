@@ -1,5 +1,7 @@
 // Ресурсные объекты мира: рисование и правила сбора.
 import { shadow, blob, cyl, cone, line3, poly, P, plane, box, curve3, ribbon, glow, frustum, leaf } from '../core/iso.js';
+import { stamp } from '../core/mesh.js';
+import { leafBush } from './plants.js';
 import { shade } from '../core/util.js';
 
 const FOL = {
@@ -43,6 +45,7 @@ function drawTree(c, n, o, kind) {
   const s = o.season, k = vv(n), m = Math.floor((n.v % 15) / 3), a0 = (n.v % 11) * .57;
   shadow(c, .5, .5, .42, .22);
   if (kind === 'pine') return drawPine(c, n, s, m);
+  if (kind === 'oak' && s !== 3) return stamp(c, 'nature/tree_oak', { at: [.5, .5], k: m === 4 ? 2.15 : 1.85, yaw: a0, paint: (col) => (col === '#6fb24e' ? shade(FOL.oak[s], k) : col) });   // зимой — своё голое дерево ниже
   const birch = kind === 'birch', tall = m === 4, tH = tall ? 40 : birch ? 32 : 24;
   if (birch) {
     cyl(c, .5, .5, 0, .06, tH, '#e8e2d4');
@@ -86,30 +89,8 @@ function drawSprout(c, n, s, a0) {
   drawBlobs(c, crown([[0, 0, 9, 7], [.1, .03, 6, 5], [-.08, .07, 6, 5]], a0), shade(BUSH_COL[s], vv(n)), (B, i) => i * .03);
 }
 function drawBush(c, n, o) {
-  const s = o.season, a0 = (n.v % 13) * .5;
-  if (n.st === 'sapling') return drawSprout(c, n, s, a0);
-  shadow(c, .5, .5, .34, .18);
-  if (s === 3) {   // зимой — голые ветки со снегом
-    for (let i = 0; i < 9; i++) {
-      const a = i * .7 + a0, h = 15 + hash(i, n.v) * 11, b0 = [.5 + Math.cos(a) * .04, .5 + Math.sin(a) * .04], b1 = [.5 + Math.cos(a) * .17, .5 + Math.sin(a) * .17];
-      line3(c, [b0[0], b0[1], 0], [b1[0], b1[1], h * .6], '#8a5a34', 2.6);
-      for (const d of [-.5, .5]) { const t = [b1[0] + Math.cos(a + d) * .1, b1[1] + Math.sin(a + d) * .1, h]; line3(c, [b1[0], b1[1], h * .6], t, '#8a5a34', 1.8); if (i % 2) blob(c, t[0], t[1], t[2] + 1, 2.6, 1.8, '#f4f8fa', { rough: 0 }); }
-    }
-    return;
-  }
-  const col = shade(BUSH_COL[s], vv(n));
-  const bl = crown([[0, 0, 13, 15], [.17, 0, 10, 11.5], [-.1, .15, 9.5, 11], [-.1, -.15, 9.5, 10.5], [.02, 0, 22, 8.5]], a0);
-  drawBlobs(c, bl, col, (B, i) => (B.z - 10) / 30 * .12 + .02 + (hash(i, n.v) - .5) * .05);
-  if (n.st === 'full') {   // ягоды и цветы рассыпаны по поверхности шаров
-    const v3 = n.v % 3, bc = v3 === 0 ? '#d6384c' : '#4a5bd0';
-    bl.forEach((B, i) => {
-      for (let j = 0; j < 3; j++) {
-        const p = surf(B, hash(i * 7 + j, n.v) * 6.28, .12 + hash(i + j * 3, n.v + 1) * 1.05);
-        if (v3 === 2) { blob(c, p[0], p[1], p[2], 3.4, 2.4, '#ffffff'); blob(c, p[0], p[1], p[2] + 1.6, 1.5, 1.2, '#f5c42a'); }
-        else blob(c, p[0], p[1], p[2], 3.4, 3.4, bc);
-      }
-    });
-  }
+  if (n.st === 'sapling') return drawSprout(c, n, o.season, (n.v % 13) * .5);
+  leafBush(c, n, o);
 }
 function drawRock(c, n, o, big) {
   shadow(c, .5, .5, big ? .48 : .28, .2);

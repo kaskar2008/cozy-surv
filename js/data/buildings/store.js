@@ -1,5 +1,6 @@
 import { reg } from './registry.js';
-import { P, box, cyl, blob, shadow, line3, poly, plane, gable, pyramid, wallRect, lean, curve3, ribbon, glow } from '../../core/iso.js';
+import { P, box, cyl, blob, shadow, line3, poly, plane, gable, pyramid, wallRect, lean, curve3, ribbon, glow, diamond } from '../../core/iso.js';
+import { stamp } from '../../core/mesh.js';
 
 reg([
   {
@@ -12,7 +13,7 @@ reg([
     id: 'crate', name: 'Ящик', cat: 'store', icon: '📦', cost: { wood: 6 }, h: 34, cozy: 1,
     desc: 'Вместительный ящик для материалов. Поставь вплотную к производству — продукция будет автоматически складываться внутрь.',
     tags: ['storage'], cap: { mat: 30, food: 8 },
-    draw(c) { shadow(c, .5, .5, .42, .18); box(c, .1, .1, 0, .8, .8, 18, '#b98557', { tex: 'planks' }); box(c, .06, .06, 18, .88, .88, 3, '#a8734a'); for (const x of [.1, .78]) box(c, x, .1, 0, .12, .8, 18, '#8b5a3a', { top: '#8b5a3a' }); },
+    draw(c) { shadow(c, .5, .5, .34, .18); stamp(c, 'survival/box', { at: [.5, .5], k: 2.5 }); },
   },
   {
     id: 'barrel', name: 'Бочка', cat: 'store', icon: '🪣', cost: { planks: 4, rope: 1 }, req: ['workbench'], h: 40, cozy: 1,
@@ -38,10 +39,8 @@ reg([
     tags: ['storage', 'cool'], cap: { food: 70, meal: 34 },
     draw(c) {
       shadow(c, 1, 1, .95, .2);
-      blob(c, 1, 1, 6, 52, 26, '#7fb858', { lo: '#5f9a44' });
-      box(c, .35, 1.0, 0, 1.3, .8, 18, '#8d8f95', { tex: 'stone' });
-      wallRect(c, 'L', 1.8, .55, 1.45, 0, 15, '#6b4328', '#2a1a10');
-      line3(c, [1, 1.8, 0], [1, 1.8, 15], '#2a1a10', 1.4);
+      diamond(c, .25, .25, 1.5, 1.5, '#2a1a10', null, 1, .5);   // темнота погреба внутри деревянной рамы
+      stamp(c, 'survival/floor-hole', { at: [1, 1], k: 3.8 });
     },
   },
 ]);

@@ -1,5 +1,6 @@
 import { reg } from './registry.js';
 import { P, box, cyl, cone, blob, shadow, line3, poly, plane, gable, pyramid, wallRect, lean, flame, curve3, ribbon, glow } from '../../core/iso.js';
+import { hut, hutGlow } from './cabin.js';
 import { shade } from '../../core/util.js';
 
 reg([
@@ -27,10 +28,8 @@ reg([
     light: { r: 3.4, col: '#ff9a50', on: 'lit', flick: .6 },
     draw(c) {
       shadow(c, 1.5, 1.5, 1.3, .2);
-      box(c, .12, .12, 0, 2.76, 2.76, 40, '#a47a4d', { tex: 'logs' });
-      wallRect(c, 'L', 2.88, 1.1, 1.8, 0, 32, '#5a3a22', '#3a2a22'); wallRect(c, 'L', 2.88, .3, .8, 16, 30, '#ffd27a', '#5a3a22'); wallRect(c, 'R', 2.88, .5, 1.1, 16, 30, '#ffd27a', '#5a3a22');
-      lean(c, .0, .0, 40, 3, 3, 0, 10, .15, '#6b4a30');
-      box(c, 2.2, .3, 40, .24, .24, 38, '#6b6f78');
+      hut(c, { rise: .55 });
+      box(c, 2.1, .55, 34, .26, .26, 48, '#6b6f78');   // труба каменки
     },
     anim(c, b, t) { if (b.st.lit && b.st.fuel > 0) for (let i = 0; i < 3; i++) { const k = (t * .4 + i / 3) % 1; blob(c, 2.3 + k * 8 / 64, .4 - k * 8 / 64, 80 + k * 28, 4 + k * 5, 4 + k * 5, `rgba(220,220,220,${(.5 * (1 - k) * .7).toFixed(3)})`); } },
   },
