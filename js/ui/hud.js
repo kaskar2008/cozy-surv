@@ -9,7 +9,7 @@ import { cozyLevel } from '../game/cozy.js';
 import { forecastOn } from '../game/skills.js';
 import { nextGoals, goalProg, goalReward } from '../game/goals.js';
 import { UI } from './state.js';
-import { toast } from './ui.js';
+import { toast, openLog, compact } from './ui.js';
 import { openInventory, openCraft, openJournal, openMenu, openNeeds } from './modals.js';
 import { takePhoto, centerPlayer } from '../input.js';
 import { buildPlaceBar, updatePlaceBar } from './placebar.js';
@@ -52,6 +52,7 @@ export function buildHUD() {
     h('div', { id: 'more-menu' },
       more('🎒', 'Рюкзак', openInventory), more('🛠️', 'Крафт', openCraft), more('📖', 'Журнал', () => openJournal('goals')),
       more('🌟', 'Навыки', () => openJournal('skills')), more('📷', 'Фото', takePhoto),
+      more('📜', 'Сообщения', openLog),
       more('🔊', 'Звук', () => { initAudio(); setMuted(!isMuted()); syncMute(); }, 'mute-btn'), more('⚙️', 'Меню', openMenu)));
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#more-menu, #more-btn')) closeMore(); }, true);
   buildPlaceBar();
@@ -65,12 +66,16 @@ export function buildHUD() {
       h('button', { title: 'Журнал (J)', onclick: () => openJournal('goals') }, '📖'),
       h('button', { title: 'Навыки (K)', onclick: () => openJournal('skills') }, '🌟'),
       h('button', { title: 'Сфотографировать (F)', onclick: takePhoto }, '📷'),
+      h('button', { title: 'Сообщения', 'aria-label': 'Сообщения', onclick: openLog }, '📜'),
       h('button', { id: 'mute-btn', title: 'Звук (M)', onclick: () => { initAudio(); setMuted(!isMuted()); syncMute(); } }, '🔊'),
       h('button', { title: 'Меню (Esc)', onclick: openMenu }, '⚙️')),
     h('div', { id: 'resbar', title: 'Рюкзак (I)', onclick: () => openInventory() }),
   );
   els = { seasonIc: $('#tb-season .ic'), seasonNm: $('#tb-season .nm'), day: $('#tb-dn'), clock: $('#tb-clock'), wx: $('#tb-wx'), res: $('#resbar'), hint: $('#goalhint'), czn: $('#cz-n'), czname: $('#cz-name'), czbar: $('#cz-bar'), banner: $('#interior-banner'), sleep: $('#sleepmsg') };
   $('#sleepmsg').addEventListener('pointerdown', () => wakeUp());
+  // узкий экран: уведомления не поверх карты и цели, а в нижней стопке над панелью
+  const placeToasts = () => (compact.matches ? $('#bottomstack').prepend($('#toasts')) : ui.append($('#toasts')));
+  compact.addEventListener('change', placeToasts); placeToasts();
   syncMute();
 }
 export function setSpeed(v) { G.speed = v; syncSpeed(); }
@@ -115,4 +120,19 @@ export function updateHUD(dt) {
   $('#modebar').style.display = UI.tool === 'demolish' ? 'flex' : 'none';
   updatePlaceBar();
   updateUndoBar();
+  dockStack();
+}
+// стопка уведомлений, отмены и режима сноса стоит прямо над тем, что сейчас внизу: панелью построек, постановки или нижним листом
+let docked = '';
+function dockStack() {
+  const sheet = innerWidth <= 700 || innerHeight <= 520, bar = $('#buildbar'), handle = UI.touch ? 34 : 27;
+  let h0;
+  if (document.body.classList.contains('placing')) h0 = $('#placebar').offsetHeight + 6;
+  // телефон с открытым объектом: панели построек нет — стоим над листом, а лёжа (лист справа) у самого низа
+  else if (sheet && UI.sel && $('#panel').offsetHeight) h0 = innerHeight > 520 ? $('#panel').offsetHeight + 6 : 6;
+  else h0 = (bar.classList.contains('closed') ? 44 : bar.offsetHeight + (sheet ? 6 : 10)) + handle;
+  // планшет: дома полоска «Внутри» тоже внизу
+  if (G.scene !== 'world' && compact.matches && innerWidth > 700 && innerHeight > 520) h0 = Math.max(h0, 200 + $('#interior-banner').offsetHeight);
+  const v = h0 + 6 + 'px';
+  if (v !== docked) $('#bottomstack').style.bottom = docked = v;
 }

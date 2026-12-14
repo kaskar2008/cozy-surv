@@ -4,13 +4,31 @@ import { UI } from './state.js';
 import { S } from '../game/api.js';
 import { sfx } from '../core/audio.js';
 import { note, closeNote } from './note.js';
+import { G, day, fmtClock } from '../game/state.js';
 
 export function initUI() {
   S.toastFn = toast;
 }
+// всё, что всплывало, можно перечитать: пропустить сообщение не страшно
+const LOG_MAX = 60, log = [];
+function remember(msg, kind) {
+  const when = G.t === undefined ? '' : `Д${day() + 1} · ${fmtClock()}`, last = log[0];
+  if (last && last.msg === msg) { last.n++; last.when = when; return; }
+  log.unshift({ msg, kind, when, n: 1 });
+  if (log.length > LOG_MAX) log.pop();
+}
+export function openLog() {
+  openModal('📜 Сообщения', log.length
+    ? h('div', { class: 'log' }, ...log.map((m) => h('div', { class: 'log-row ' + m.kind }, h('small', null, m.when), h('span', null, m.n > 1 ? `${m.msg} ×${m.n}` : m.msg))))
+    : h('p', { class: 'muted' }, 'Пока тихо'), { cls: 'narrow' });
+}
+// на телефоне и планшете уведомления внизу: там двух достаточно, а на телефоне лёжа — одного
+const toastRoom = () => (matchMedia('(max-height: 520px)').matches ? 1 : compact.matches ? 2 : 4);
+export const compact = typeof matchMedia === 'function' ? matchMedia('(max-width: 1100px), (max-height: 520px)') : { matches: false, addEventListener() { } };
 export function toast(msg, kind = '') {
+  remember(msg, kind);
   const root = $('#toasts'); if (!root) return;
-  while (root.children.length >= 4) root.firstChild.remove();
+  while (root.children.length >= toastRoom()) root.firstChild.remove();
   const el = h('div', { class: 'toast ' + kind }, msg);
   root.append(el);
   const life = kind === 'goal' ? 4500 : 2800 + Math.min(1800, String(msg).length * 25);   // чем длиннее, тем дольше
