@@ -64,6 +64,7 @@ export const STATIONS = {
     R({ glass: 2 }, { sand: 3, wood: 1 }, 16),
     R({ charcoal: 2 }, { wood: 3 }, 16),
     R({ pot: 1 }, { clay: 2, wood: 1 }, 10),
+    R({ scrap: 1 }, { stone: 3, charcoal: 2 }, 24, { name: 'Выплавить металл' }),
   ] },
   loom: { name: 'Ткацкий станок', icon: '🧵', recipes: [
     R({ cloth: 1 }, { fiber: 4 }, 8),

@@ -139,6 +139,7 @@ small { color: var(--ink2); font-size: 12px; }
 .menu { display: flex; flex-direction: column; gap: 8px; }
 .ward .swatches { display: flex; gap: 8px; flex-wrap: wrap; } .sw { width: 38px; height: 38px; border-radius: 50%; padding: 0; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); } .sw.on { outline: 3px solid var(--accent); } .opts { display: flex; gap: 6px; flex-wrap: wrap; } .opts button.on { background: var(--accent2); }
 .letter p { font-size: 17px; line-height: 28px; margin: 6px 0; } .letter .from { text-align: right; font-style: italic; } .letter .gift { margin-top: 10px; font-size: 14px; line-height: 1.6; }
+.trades { display: flex; flex-direction: column; gap: 6px; } .trade { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; } .trade small { display: block; color: var(--ink2); } .trade small.miss { color: var(--red); } .trade button { flex: 0 0 auto; min-width: 104px; }
 .intro p { font-size: 17px; line-height: 1.5; } .intro .tips { font-size: 15px; } .intro button { display: block; margin: 16px auto 0; }
 @media (max-height: 640px) { #goalhint { display: none !important; } }
 @media (max-width: 900px) { #goalhint { display: none !important; } #resbar { max-width: 60vw; } #panel { width: 280px; } }

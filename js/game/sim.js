@@ -2,6 +2,7 @@
 import { G, N, DAY, day, season, hour, tod, darkness, isNight } from './state.js';
 import { T, inB, ti, nodeAt, addNode, removeNode, removeBld } from './world.js';
 import * as eco from './eco.js';
+import { explored } from './fog.js';
 import { netOf, netAdd, netTake, isHot, heated, ensureLinks } from './nets.js';
 import { updatePlayer } from './player.js';
 import { COMPOST_T, MILL_T } from './progress.js';
@@ -315,7 +316,23 @@ function onNewDay() {
   if (countNodes('shell') < 18) spawnOn('shell', (t, x, y) => t === T.SAND && nearWaterTile(x, y), rndi(0, 2));
   if (season() < 2 && countNodes('flowers') < 50) spawnOn('flowers', (t) => t === T.GRASS, rndi(1, 3));
   if (countNodes('sandpile') < 22) spawnOn('sandpile', (t, x, y) => t === T.SAND && nearWaterTile(x, y), 1);
+  washScrap();
   onDayEvents();
+}
+// Прибой: пока на разведанной части острова меньше четырёх куч обломков, утром выносит ещё одну.
+// block-объект не должен появиться под ногами у героя или питомца.
+function washScrap() {
+  let k = 0; for (const n of G.nodeMap.values()) if (n.t === 'scrap' && explored(n.x, n.y)) k++;
+  if (k >= 4) return;
+  const who = [G.player, G.npc, ...G.pets].filter(Boolean);
+  const spots = [];   // берега на разведанной части мало, поэтому не тычем наугад, а выбираем из всех подходящих клеток
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    const i = y * N + x;
+    if (G.tiles[i] === T.SAND && !G.nAt[i] && !G.bAt[i] && explored(x, y) && nearWaterTile(x, y) && !who.some((o) => Math.hypot(o.x - x - .5, o.y - y - .5) < 2.5)) spots.push([x, y]);
+  }
+  if (!spots.length) return;
+  addNode('scrap', ...pick(spots));
+  toast('Прибой вынес на берег старые обломки 🌊');
 }
 const nearWaterTile = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inB(x + dx, y + dy) && G.tiles[(y + dy) * N + x + dx] === T.WATER) return true; return false; };
 

@@ -15,6 +15,7 @@ import { homeOf, setStyle } from '../game/interior.js';
 import { openModal, closeModal, toast, askConfirm } from './ui.js';
 import { save, wipe, getMode } from '../game/save.js';
 import { openCloudMenu } from './cloud.js';
+import { doTrade } from '../game/events.js';
 import { isMuted, setMuted, initAudio } from '../core/audio.js';
 import { UI } from './state.js';
 import { buffSum } from '../game/api.js';
@@ -270,8 +271,20 @@ S.hooks.openWardrobe = openWardrobe;
 S.hooks.showLetter = (L) => {
   openModal('✉️ Письмо', h('div', { class: 'letter' }, h('p', null, L.text), h('p', { class: 'from' }, '— ' + L.from), h('div', { class: 'gift' }, 'В конверте: ', ...Object.entries(L.gift).map(([k, v]) => h('span', { class: 'chip' }, `${v}${itemIcon(k)} ${itemName(k)}`)))), { cls: 'narrow paper' });
 };
-S.hooks.openTraveler = (story, gift) => {
-  openModal('🧳 Путник у костра', h('div', { class: 'letter' }, h('p', null, '«' + story + '»'), h('div', { class: 'gift' }, 'Путник оставил тебе: ', ...Object.entries(gift).map(([k, v]) => h('span', { class: 'chip' }, `${v}${itemIcon(k)} ${itemName(k)}`)))), { cls: 'narrow paper' });
+const goods = (o) => Object.entries(o).map(([k, v]) => h('span', { class: 'chip' }, `${v}${itemIcon(k)} ${itemName(k)}`));
+S.hooks.openTraveler = (story, gift, trades) => {
+  const list = h('div', { class: 'trades' });
+  const draw = () => list.replaceChildren(...trades.map((t) => {
+    const full = Object.entries(t.get).some(([k, v]) => eco.space(k) < v), poor = !eco.canAfford(t.give);
+    return h('div', { class: 'trade' },
+      h('div', null, ...goods(t.give), ' → ', ...goods(t.get),
+        h('small', { class: poor || full ? 'miss' : '' }, full ? 'склад полон' : 'есть ' + Object.keys(t.give).map((k) => `${eco.count(k)}${itemIcon(k)}`).join(' '))),
+      h('button', { disabled: t.done || poor || full, onclick: () => { if (doTrade(t)) draw(); } }, t.done ? '✓' : 'Обменять'));
+  }));
+  draw();
+  openModal('🧳 Путник у костра', h('div', { class: 'letter' }, h('p', null, '«' + story + '»'),
+    gift ? h('div', { class: 'gift' }, 'Путник оставил тебе: ', ...goods(gift)) : null,
+    h('h3', null, 'Обмен'), list), { cls: 'narrow paper' });
 };
 export function openIntro(onStart) {
   openModal('🏝️ Уютный остров', h('div', { class: 'intro' },

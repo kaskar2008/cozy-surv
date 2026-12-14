@@ -164,6 +164,8 @@ const STORIES = [
   'Когда-то я тоже строил дом. Потом понял, что главное — чай и тишина.',
 ];
 const GIFTS = [{ seed_pumpkin: 2 }, { honey: 2 }, { seed_corn: 3 }, { seed_strawberry: 3 }, { jam: 2 }, { seed_herb: 3, wax: 2 }, { cheese: 2 }, { glass: 2, wax: 1 }, { seed_cabbage: 3 }, { feather: 3, cloth: 2 }];
+// обмен у странника: каждое предложение — один раз за визит
+const TRADES = [{ give: { wood: 8 }, get: { scrap: 3 } }, { give: { fish: 3 }, get: { scrap: 3 } }, { give: { berries: 10 }, get: { scrap: 2 } }];
 export function onDayEvents() {
   if (!G.npc && G.cozy.total >= 12 && chance(.42) && [...G.bMap.values()].some((b) => BDEF[b.t].id === 'campfire')) G.flags.travelerDay = day();
 }
@@ -188,7 +190,7 @@ export function updateNPC(dt) {
     else { n.state = 'sit'; n.sit = true; n.t = 0; }
   } else if (n.state === 'sit') {
     n.t += dt;
-    if (!fire || !isHot(fire) || n.t > 150 || hour() > 23.5 || (!n.gift && n.t > 40)) { n.state = 'leave'; n.sit = false; n.leaveT = 0; n.path = pathAway(n); }
+    if (!fire || !isHot(fire) || n.t > 150 || hour() > 23.5 || (!n.gift && n.t > 90)) { n.state = 'leave'; n.sit = false; n.leaveT = 0; n.path = pathAway(n); }
   } else if (n.state === 'leave') {
     n.leaveT += dt;
     if (n.path && n.path.length) stepAlong(n, dt, 2.2); else G.npc = null;
@@ -218,10 +220,22 @@ function pathAway(n) {
   for (let k = 0; k < 120; k++) { const x = rndi(2, N - 3), y = rndi(2, N - 3), i = y * N + x; if (f.dist[i] > bd && f.dist[i] < 36) { bd = f.dist[i]; best = [x, y]; } }
   return best ? pathFrom(f, best[0], best[1]) : [];
 }
+export function doTrade(t) {
+  if (t.done || !eco.canAfford(t.give) || Object.entries(t.get).some(([k, v]) => eco.space(k) < v)) return false;
+  eco.pay(t.give); for (const k in t.get) eco.add(k, t.get[k]);
+  t.done = true; sfx('pick'); return true;
+}
 S.hooks.travelerTalk = () => {
   const n = G.npc; if (!n) return;
   const p = G.player;
-  const talk = () => { if (!n.gift) { toast('«Спасибо за тепло. Мне пора в путь.»'); return; } n.gift = false; const g = pick(GIFTS); for (const k in g) eco.add(k, g[k]); stat('guests'); addBuff('mood', 14, 300); S.hooks.openTraveler && S.hooks.openTraveler(pick(STORIES), g); sfx('letter'); };
+  const talk = () => {
+    let g = null;
+    if (n.gift) {
+      n.gift = false; g = pick(GIFTS); for (const k in g) eco.add(k, g[k]); stat('guests'); addBuff('mood', 14, 300); sfx('letter');
+      n.story = pick(STORIES); n.trades = TRADES.map((t) => ({ ...t, done: false })); n.t = 0;   // после разговора путник задерживается
+    }
+    S.hooks.openTraveler && S.hooks.openTraveler(n.story, g, n.trades);
+  };
   goTo(Math.floor(n.x + 1), Math.floor(n.y), talk) || talk();
 };
 
