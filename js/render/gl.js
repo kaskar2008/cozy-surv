@@ -8,12 +8,17 @@ const HEMI = 1.9, SUN = 1.8;   // в three освещённость делитс
 export let renderer = null, scene = null, camera3 = null, hemi = null, sun = null;
 const _dir = new THREE.Vector3();
 const SUN_K = 4;
-export const setShadows = (on) => { if (sun && sun.castShadow !== on) sun.castShadow = on; };
+// Карта теней пересчитывается не каждый кадр: когда камера заметно сдвинулась или сменила масштаб, и несколько раз в секунду
+// (стройка, дрожь деревьев, ход солнца). Всё, что движется постоянно, теней в неё не отбрасывает (см. DynBatch)
+const SHADOW_EVERY = 250, SHADOW_PAN = .5;   // мс и клетки: запас карты вокруг экрана — около клетки
+const shadowAt = { t: -1e9, x: 0, y: 0, zoom: 0 };
+export const dirtyShadows = () => { shadowAt.t = -1e9; };
+export const setShadows = (on) => { if (sun && sun.castShadow !== on) { sun.castShadow = on; dirtyShadows(); } };
 
 export function initGL(canvas) {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   renderer.setClearColor(WATER_BG);
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   scene = new THREE.Scene();
   camera3 = new THREE.OrthographicCamera(-10, 10, 10, -10, -300, 900);
   hemi = new THREE.HemisphereLight('#fff4de', '#cdc4a6', HEMI);
@@ -43,7 +48,11 @@ export function syncCamera() {
   sun.position.set(cam.tx - 7 * SUN_K, 11 * SUN_K, cam.ty + 3 * SUN_K);
   if (sun.castShadow) {   // карта теней покрывает видимый участок земли
     const R = Math.hypot(hw, hh / Math.sin(EL)) * 1.06, sc = sun.shadow.camera;
-    if (Math.abs(sc.right - R) > R * .02) { Object.assign(sc, { left: -R, right: R, top: R, bottom: -R }); sc.updateProjectionMatrix(); }
+    if (Math.abs(sc.right - R) > R * .02) { Object.assign(sc, { left: -R, right: R, top: R, bottom: -R }); sc.updateProjectionMatrix(); dirtyShadows(); }
+    const now = performance.now(), s = shadowAt;
+    if (now - s.t >= SHADOW_EVERY || cam.zoom !== s.zoom || Math.hypot(cam.tx - s.x, cam.ty - s.y) > SHADOW_PAN) {
+      s.t = now; s.x = cam.tx; s.y = cam.ty; s.zoom = cam.zoom; renderer.shadowMap.needsUpdate = true;
+    }
   }
 }
 // цвет и сила солнца по времени суток: тёплое на закате и рассвете (ночь затемняет оверлей освещения)

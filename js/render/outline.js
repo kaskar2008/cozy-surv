@@ -11,7 +11,7 @@ maskScene.add(holder);
 const maskMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
 const partMesh = new WeakMap();
 let renderer = null, dirty = false, rt = null, quad = null, quadScene = null, quadCam = null, cur = null;
-const _clr = new THREE.Color();
+const _size = new THREE.Vector2(), _v = new THREE.Vector3(), rect = { x: 0, y: 0, w: 0, h: 0 };
 
 const FRAG = `
 uniform sampler2D mask; uniform vec2 px; uniform float r1, r2, t, k; uniform vec3 tint;
@@ -49,6 +49,30 @@ function init() {
   quadScene = new THREE.Scene(); quadScene.add(quad);
 }
 
+// Прямоугольник объекта на экране (пиксели буфера, начало внизу слева) с запасом pad: шейдер контура дорогой
+// (десятки выборок на пиксель), поэтому считаем его только вокруг объекта, а не по всему экрану. false — объект вне экрана
+function screenRect(e, W, H, pad) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of e.model.parts) {
+    if (!p.geo.boundingBox) p.geo.computeBoundingBox();
+    const { min, max } = p.geo.boundingBox;
+    for (let i = 0; i < 8; i++) {
+      _v.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(holder.matrixWorld).project(camera3);
+      const x = (_v.x * .5 + .5) * W, y = (_v.y * .5 + .5) * H;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+  }
+  rect.x = Math.max(0, Math.floor(x0 - pad)); rect.y = Math.max(0, Math.floor(y0 - pad));
+  rect.w = Math.min(W, Math.ceil(x1 + pad)) - rect.x; rect.h = Math.min(H, Math.ceil(y1 + pad)) - rect.y;
+  return rect.w > 0 && rect.h > 0;
+}
+// первый контекст и компиляция шейдера заранее — иначе заминка при первом наведении
+export function warmOutline() {
+  if (renderer) return;
+  init();
+  renderer.compile(quadScene, quadCam); renderer.compile(maskScene, quadCam);
+}
+
 // Объекты для подсветки: [{ model, x, y, sy, sxz, px, pz, lift, sel }] — как у Instancer.add; sel — выбранный (золотой контур), иначе наведение
 export function setOutline(list) { cur = list; }
 
@@ -70,12 +94,15 @@ export function renderOutline(t) {
   if (cv.width !== Math.floor(cam.W * cam.dpr) || cv.height !== Math.floor(cam.H * cam.dpr)) {
     renderer.setPixelRatio(cam.dpr); renderer.setSize(cam.W, cam.H, false); cv.style.width = cam.W + 'px'; cv.style.height = cam.H + 'px';
   }
-  if (!n) { renderer.setRenderTarget(null); renderer.clear(); dirty = false; return; }
+  renderer.setRenderTarget(null); renderer.setScissorTest(false); renderer.clear();
+  if (!n) { dirty = false; return; }
   dirty = true;
-  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-  if (rt.width !== size.x || rt.height !== size.y) rt.setSize(size.x, size.y);
+  const size = renderer.getDrawingBufferSize(_size), W = size.x, H = size.y, dpr = renderer.getPixelRatio();
+  if (rt.width !== W || rt.height !== H) rt.setSize(W, H);
   const u = quad.material.uniforms;
-  u.px.value.set(1 / size.x, 1 / size.y); u.r1.value = 3.2 * cam.dpr; u.r2.value = 5.6 * cam.dpr; u.t.value = t;
+  u.px.value.set(1 / W, 1 / H); u.r1.value = 3.2 * cam.dpr; u.r2.value = 5.6 * cam.dpr; u.t.value = t;
+  const pad = Math.ceil(u.r2.value) + 2;
+  renderer.autoClear = false;
   for (let i = 0; i < n; i++) {
     const e = cur[i];
     holder.clear();
@@ -84,10 +111,14 @@ export function renderOutline(t) {
     for (const p of e.model.parts) if (!p.shd && (p.mat === MAT.lit || p.mat === MAT.emi || p.mat === MAT.tr || (!solid && p.mat.map))) holder.add(meshFor(p));
     holder.position.set(e.x + e.px - e.px * e.sxz, e.lift || 0, e.y + e.pz - e.pz * e.sxz);
     holder.scale.set(e.sxz, e.sy, e.sxz); holder.updateMatrixWorld(true);
+    if (!screenRect(e, W, H, pad)) continue;
     u.tint.value.copy(e.sel ? SEL : HOVER); u.k.value = e.sel ? .2 : .1;
-    renderer.autoClear = true;
-    renderer.setRenderTarget(rt); renderer.render(maskScene, camera3);
+    // маску чистим и рисуем с двойным запасом: шейдер заглядывает на pad пикселей за край своего прямоугольника
+    rt.scissorTest = true;
+    rt.scissor.set(rect.x - pad, rect.y - pad, rect.w + pad * 2, rect.h + pad * 2);
+    renderer.setRenderTarget(rt); renderer.clear(); renderer.render(maskScene, camera3);
     renderer.setRenderTarget(null);
-    renderer.autoClear = i === 0; renderer.render(quadScene, quadCam);
+    renderer.setScissorTest(true); renderer.setScissor(rect.x / dpr, rect.y / dpr, rect.w / dpr, rect.h / dpr);
+    renderer.render(quadScene, quadCam);
   }
 }

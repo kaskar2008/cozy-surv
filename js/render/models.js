@@ -65,7 +65,8 @@ export class Instancer {
     if ((s.n + 1) * 16 > s.arr.length) { const a = new Float32Array(s.arr.length * 2); a.set(s.arr); s.arr = a; }
     _p.set(x + px - px * sxz, lift, y + pz - pz * sxz); _s.set(sxz, sy, sxz);
     _m.compose(_p, _q.identity(), _s).toArray(s.arr, s.n * 16);
-    s.sum += x * 3.1 + y * 7.7 + sy * 11 + sxz * 5 + lift * 13; s.n++;
+    // отпечаток набора: нелинейный по координатам, чтобы при прокрутке камеры разные наборы не совпали по сумме
+    s.sum += Math.sin(x * 12.9898 + y * 78.233) * 437.58 + sy * 11 + sxz * 5 + lift * 13; s.n++;
   }
   end() {
     for (const s of this.sets.values()) {
@@ -94,7 +95,7 @@ export class DynBatch {
     this.meshes = [];
     for (const [key, mat, order] of [['lit', MAT.lit, 0], ['emi', MAT.emi, 0], ['tr', MAT.tr, 2]]) {
       const g = new THREE.BufferGeometry();
-      const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = order; m.castShadow = key === 'lit'; m.receiveShadow = key !== 'emi';
+      const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = order; m.receiveShadow = key !== 'emi';
       scene.add(m); this.meshes.push({ key, g, m, cap: 0 });
     }
   }

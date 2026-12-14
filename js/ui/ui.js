@@ -36,15 +36,23 @@ export function closeModal(silent) {
   if (!UI.modal) return;
   const m = UI.modal; UI.modal = null; m.wrap.remove(); if (m.onClose && !silent) m.onClose();
 }
-let tipEl = null;
+let tipEl = null, tipHtmlNow = '', tipW = 0, tipH = 0;
 let tipT = 0;
 export function showTip(html, x, y) {
   clearTimeout(tipT); if (UI.touch) tipT = setTimeout(hideTip, 2200);
   if (!tipEl) { tipEl = h('div', { id: 'tooltip' }); document.body.append(tipEl); }
-  tipEl.innerHTML = html; tipEl.style.display = 'block';
-  const r = tipEl.getBoundingClientRect();
-  tipEl.style.left = Math.min(innerWidth - r.width - 8, Math.max(8, x + 14)) + 'px';
-  tipEl.style.top = Math.min(innerHeight - r.height - 8, Math.max(8, y - r.height - 12 < 8 ? y + 18 : y - r.height - 12)) + 'px';
+  // содержимое и размеры обновляем, только когда текст сменился: иначе каждое движение мыши пересобирает DOM и значки
+  const fresh = html !== tipHtmlNow || tipEl.style.display !== 'block';
+  if (fresh) {
+    tipHtmlNow = html; tipEl.innerHTML = html; tipEl.style.display = 'block';
+    const r = tipEl.getBoundingClientRect(); tipW = r.width; tipH = r.height;
+  }
+  moveTip(x, y);
+}
+export function moveTip(x, y) {
+  if (!tipEl || tipEl.style.display !== 'block') return;
+  tipEl.style.left = Math.min(innerWidth - tipW - 8, Math.max(8, x + 14)) + 'px';
+  tipEl.style.top = Math.min(innerHeight - tipH - 8, Math.max(8, y - tipH - 12 < 8 ? y + 18 : y - tipH - 12)) + 'px';
 }
 export function hideTip() { if (tipEl) tipEl.style.display = 'none'; }
 export const chip = (ic, txt, cls = '') => h('span', { class: 'chip ' + cls }, ic + ' ' + txt);

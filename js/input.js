@@ -17,7 +17,7 @@ import { maskFor } from './game/nets.js';
 import { homeOf, enterHome, exitHome, doorOf, ghostAt, pickInterior, placeFurn } from './game/interior.js';
 import { selectBuilding, selectWater, selectFurn, clearSelection } from './ui/panel.js';
 import { setTool, cancelBuild, toggleBar, updateCards, renderBar } from './ui/buildbar.js';
-import { closeModal, showTip, hideTip, toast, askConfirm } from './ui/ui.js';
+import { closeModal, showTip, hideTip, moveTip, toast, askConfirm } from './ui/ui.js';
 import { openInventory, openCraft, openJournal, openMenu } from './ui/modals.js';
 import { setSpeed } from './ui/hud.js';
 import { initAudio, isMuted, setMuted, sfx } from './core/audio.js';
@@ -148,6 +148,8 @@ function onMove(e) {
     const onCanvas = e.target === canvas;
     if (onCanvas && !UI.mouse.in) hideTip();
     UI.mouse.in = onCanvas;
+    // подсветка откликается в следующем же кадре, а подсказка идёт за курсором без задержки
+    if (onCanvas && !drag && UI.tool !== 'build') { hoverT = 0; moveTip(e.clientX, e.clientY); }
   }
   if (drag) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -320,8 +322,9 @@ function clickWorld(mx, my, dbl) {
   }
   if (hit?.kind === 'node') { clearSelection(); api.gatherNode(hit.n); return; }
   const [wx, wy] = screenToWorld(mx, my), tx = Math.floor(wx), ty = Math.floor(wy);
+  // в тумане (и за краем карты) просто идём в ту сторону: отказ «не пройти» выдавал бы, что там скрыто
+  if (!explored(tx, ty)) { clearSelection(); pl.goToward(tx, ty); sfx('ui'); return; }
   if (!inB(tx, ty)) return;
-  if (!explored(tx, ty)) { clearSelection(); if (pl.goTo(tx, ty)) sfx('ui'); else toast('Туда не пройти — густой туман, разведай окрестности', 'warn'); return; }
   if (tileAt(tx, ty) === T.WATER) { selectWater(tx, ty); return; }
   clearSelection();
   if (!pl.goTo(tx, ty)) { /* недоступно — попробуем ближайшую клетку */ toast('Туда не пройти', 'warn'); }
@@ -366,7 +369,8 @@ export function updateInput(dt) {
       else if (hit?.kind === 'node') { const g = NDEF[hit.n.t].gather(hit.n); R.hover = { x: hit.n.x, y: hit.n.y, w: 1, d: 1, obj: hit.n }; showTip(`<b>${NDEF[hit.n.t].name}</b>${g ? `<div class="tdesc">${g.verb}${g.tool && !eco.has(g.tool) ? ' · нужен ' + g.tool : ''}</div>` : '<div class="tdesc">Пока пусто</div>'}`, UI.mouse.x, UI.mouse.y); }
       else if (hit?.kind === 'pet') { R.hover = null; showTip(`<b>${hit.pet.kind === 'cat' ? '🐈 Кот' : '🐕 Пёс'}</b><div class="tdesc">${(hit.pet.hunger ?? 70) < 40 ? 'Голоден — нажми, чтобы покормить (или погладить)' : 'Нажми, чтобы погладить'}</div>`, UI.mouse.x, UI.mouse.y); }
       else if (hit?.kind === 'npc') { R.hover = null; showTip('<b>🧳 Путник</b><div class="tdesc">Поговорить</div>', UI.mouse.x, UI.mouse.y); }
-      else { const [wx, wy] = screenToWorld(UI.mouse.x, UI.mouse.y), tx = Math.floor(wx), ty = Math.floor(wy); R.hover = inB(tx, ty) ? { x: tx, y: ty, w: 1, d: 1 } : null; if (inB(tx, ty) && tileAt(tx, ty) === T.WATER) showTip('<b>🌊 Вода</b><div class="tdesc">Рыбалка, ведро, питьё</div>', UI.mouse.x, UI.mouse.y); else hideTip(); }
+      // рамка есть везде, и за краем карты: иначе по её отсутствию угадывается море
+      else { const [wx, wy] = screenToWorld(UI.mouse.x, UI.mouse.y), tx = Math.floor(wx), ty = Math.floor(wy); R.hover = { x: tx, y: ty, w: 1, d: 1 }; if (inB(tx, ty) && explored(tx, ty) && tileAt(tx, ty) === T.WATER) showTip('<b>🌊 Вода</b><div class="tdesc">Рыбалка, ведро, питьё</div>', UI.mouse.x, UI.mouse.y); else hideTip(); }
     }
   } else if (UI.tool === 'build') R.hover = null;
 }

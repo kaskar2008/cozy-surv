@@ -5,6 +5,7 @@ import { load, save, wipe, getMode, setMode } from './game/save.js';
 import * as cloud from './game/cloud.js';
 import { cam, centerOn } from './render/camera.js';
 import { renderWorld, initScene, R } from './render/scene.js';
+import { warmOutline } from './render/outline.js';
 import * as gl from './render/gl.js';
 import { resizeGL, setShadows } from './render/gl.js';
 import { renderInterior, enterHome, exitHome, placeFurn, furnActions, removeFurn } from './game/interior.js';
@@ -30,6 +31,7 @@ import { UI } from './ui/state.js';
 import * as api from './game/api.js';
 import * as skills from './game/skills.js';
 import { initEmoji, preloadEmoji } from './core/emoji.js';
+import { prefs } from './core/prefs.js';
 import { prof, mark, now, hooks } from './core/prof.js';
 
 const canvas = document.getElementById('game'), overlay = document.getElementById('overlay'), ctx = overlay.getContext('2d');
@@ -48,18 +50,21 @@ let away = document.hidden;
 const syncAway = () => { const a = document.hidden || !document.hasFocus(); if (a && !away) last = performance.now(); away = a; };
 addEventListener('blur', syncAway); addEventListener('focus', syncAway); document.addEventListener('visibilitychange', syncAway);
 let last = performance.now(), time = 0, audioT = 0, cardT = 0;
-let ivEma = 16.7, lowT = 0, highT = 0, lastDown = -1e9;
+let ivEma = 16.7, ivGoal = 16.7, lowT = 0, highT = 0, lastDown = -1e9;
 function frame(ts) {
   const el = ts - last;
-  if (el < 12) { requestAnimationFrame(frame); return; }      // не больше ~60 кадров/с на 120–144 Гц экранах
+  // не больше ~60 кадров/с на 120–144 Гц экранах (в режиме экономии ~30); в неактивном окне игра стоит — хватает ~10
+  const eco = prefs().eco, goal = eco ? 33.3 : 16.7;
+  if (el < (away ? 100 : eco ? 30 : 12)) { requestAnimationFrame(frame); return; }
+  if (goal !== ivGoal) { ivEma = ivGoal = goal; lowT = highT = 0; }
   const rdt = Math.min(0.1, el / 1000); last = ts;
   // на паузе замираем всё анимированное: дождь, птицы, вода, дым, покачивание (сон считается ходом времени)
   const paused = G.frozen || away || (!G.speed && !G.player.sleeping), dt = paused ? 0 : rdt; time += dt;
-  // адаптивное разрешение: если кадры дольше ~24 мс — снижаем плотность пикселей, при запасе возвращаем
-  if (el < 250) {
+  // адаптивное разрешение: если кадры заметно дольше нормы (на ~7 мс) — снижаем плотность пикселей, при запасе возвращаем
+  if (el < 250 && !away) {
     ivEma = ivEma * 0.95 + el * 0.05;
-    if (ivEma > 24) { lowT += el; highT = 0; } else if (ivEma < 18) { highT += el; lowT = 0; } else { lowT = highT = 0; }
-    if (lowT > 1500 && quality > 0.55) { quality = Math.max(0.55, quality - 0.15); lowT = 0; lastDown = ts; resize(); ivEma = 16.7; }
+    if (ivEma > goal + 7.3) { lowT += el; highT = 0; } else if (ivEma < goal + 1.3) { highT += el; lowT = 0; } else { lowT = highT = 0; }
+    if (lowT > 1500 && quality > 0.55) { quality = Math.max(0.55, quality - 0.15); lowT = 0; lastDown = ts; resize(); ivEma = goal; }
     else if (highT > 12000 && quality < 1 && ts - lastDown > 40000) { quality = Math.min(1, quality + 0.15); highT = 0; resize(); }
   }
   try {
@@ -121,10 +126,11 @@ async function boot() {
     wipe(); setMode(null); location.replace(location.pathname + '?fresh=1');
   };
   S.hooks.toMenu = async () => { save(); try { await cloud.flush(); } catch (e) { } location.reload(); };
-  S.hooks.onSceneChange = () => { clearSelection(); UI.tool = 'select'; UI.def = null; UI.fdef = null; R.ghost = null; renderBar(); };
+  S.hooks.onSceneChange = () => { gl.dirtyShadows(); clearSelection(); UI.tool = 'select'; UI.def = null; UI.fdef = null; R.ghost = null; renderBar(); };
   if (fresh) { G.noSave = true; setSpeed(0); }
   window.cozy = { skills, gl, enterHome, exitHome, placeFurn, furnActions, removeFurn, FDEF, worldToScreen, screenToWorld, rotateCam, quality: () => quality, G, S, api, BDEF, cam, R, UI, save, load, prof, syncProf: (on) => { hooks.sync = on ? () => ctx.getImageData(0, 0, 1, 1) : null; } };
   requestAnimationFrame(frame);
+  warmOutline();
   // меню уходит, когда мир уже нарисован: первый кадр (сборка моделей) проходит под ним
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   await hideMainMenu();

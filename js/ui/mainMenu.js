@@ -6,12 +6,10 @@ import { startMenuBg, stopMenuBg, setMenuMotion } from './menuBg.js';
 import { isMuted, setMuted, initAudio } from '../core/audio.js';
 import { canFullscreen, isFullscreen, toggleFullscreen, openHelp } from './modals.js';
 import { UI } from './state.js';
+import { prefs, setPref, ecoLabel, toggleEco } from '../core/prefs.js';
 
-const PREF = 'cozy-island-prefs';
-const prefs = () => { try { return JSON.parse(localStorage.getItem(PREF)) || {}; } catch (e) { return {}; } };
-const setPref = (k, v) => { try { localStorage.setItem(PREF, JSON.stringify({ ...prefs(), [k]: v })); } catch (e) { } };
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const motionOn = () => prefs().motion ?? !reduced();
+const motionOn = () => !prefs().eco && (prefs().motion ?? !reduced());   // экономия батареи гасит движение, не меняя сам выбор
 
 // Что известно о сохранении, не запуская игру: { has, hint }
 function saveInfo() {
@@ -29,7 +27,8 @@ function openSettings() {
   const body = h('div', { class: 'menu' });
   const draw = () => body.replaceChildren(
     h('button', { onclick: () => { initAudio(); setMuted(!isMuted()); draw(); } }, isMuted() ? '🔇 Звук: выключен' : '🔊 Звук: включён'),
-    h('button', { onclick: () => { const on = !motionOn(); setPref('motion', on); setMenuMotion(on); draw(); } }, motionOn() ? '🌊 Движение фона: включено' : '🌊 Движение фона: выключено'),
+    h('button', { disabled: !!prefs().eco, onclick: () => { const on = !motionOn(); setPref('motion', on); setMenuMotion(on); draw(); } }, prefs().eco ? '🌊 Движение фона: выключено (экономия)' : motionOn() ? '🌊 Движение фона: включено' : '🌊 Движение фона: выключено'),
+    h('button', { onclick: () => { toggleEco(); setMenuMotion(motionOn()); draw(); } }, ecoLabel()),
     canFullscreen && h('button', { onclick: () => { toggleFullscreen(); setTimeout(draw, 400); } }, isFullscreen() ? '🗗 Выйти из полного экрана' : '⛶ Во весь экран'),
     h('p', { class: 'muted' }, getMode() === 'cloud' ? '☁️ Игра хранится в облаке. Хранилище меняется внутри игры: ⚙️ → «Облако».' : '💾 Игра хранится в этом браузере. Перенести её в облако можно внутри игры: ⚙️ → «Облако».'),
     h('button', { class: 'primary', onclick: () => closeModal() }, 'Готово'));

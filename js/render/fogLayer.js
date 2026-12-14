@@ -17,6 +17,7 @@ void main() {
   float m = texture2D(uMask, clamp(vW / uN, 0., 1.)).r;
   vec2 o = max(max(-vW, vW - uN), 0.);
   m *= 1. - smoothstep(0., 6., length(o));
+  if (m > .96) discard;   // разведано: шум всё равно дал бы прозрачность, а считать его дорого
   float n = fbm(vW * .32 + vec2(uTime * .035, uTime * .02));
   float a = 1. - smoothstep(.3, .7, m + (n - .5) * .5);
   if (a < .004) discard;

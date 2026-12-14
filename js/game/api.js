@@ -14,7 +14,7 @@ import { rnd, rndi, pick, chance, clamp } from '../core/util.js';
 import { sfx } from '../core/audio.js';
 import { buildTime } from './progress.js';
 import { PET_FOOD, HUNGRY, petWord } from '../data/pets.js';
-import { explored } from './fog.js';
+import { explored, exploredNear } from './fog.js';
 import { addXp, bonus, recipeLock, lockText, findConstellation, COOKING } from './skills.js';
 import { CONSTS } from '../data/skills.js';
 
@@ -66,8 +66,9 @@ export function canPlace(def, x, y, rot) {
   let water = 0, land = 0;
   for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) {
     const tx = x + i, ty = y + j, k = ty * N + tx;
+    // в тумане причина одна и та же, внутри карты и за краем: иначе по ней угадывается море
+    if (inB(tx, ty) ? !explored(tx, ty) : !exploredNear(tx, ty)) { bad.add(k); reason = 'Это место скрыто туманом — сначала подойди ближе'; continue; }
     if (!inB(tx, ty)) { bad.add(k); reason = 'За пределами острова'; continue; }
-    if (!explored(tx, ty)) { bad.add(k); reason = 'Это место скрыто туманом — сначала подойди ближе'; continue; }
     const tt = G.tiles[k];
     if (tt === T.WATER) water++; else land++;
     if (G.bAt[k]) { bad.add(k); reason = reason || 'Место занято'; continue; }

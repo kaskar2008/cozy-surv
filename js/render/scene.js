@@ -119,9 +119,17 @@ export function renderWorld(ctx, t, dt) {
   const outl = []; const hv = R.ghost ? null : R.hover, sv = R.sel;
   const mark_ = (o, ent) => { ent.o = o; if (sv && sv.obj === o) outl.push({ ...ent, sel: true }); else if (hv && hv.obj === o) outl.push(ent); };
   const lights = [], c = dyn.b;
+  // за экраном ничего не собираем и не рисуем (с запасом на высокие объекты и тени)
+  const margin = 220 * cam.zoom;
+  const onScreen = (x, y, r = 0) => { const [X, Y] = worldToScreen(x, y), m = margin + r * 64 * cam.zoom; return X > -m && X < cam.W + m && Y > -m && Y < cam.H + m; };
   for (const b of G.bMap.values()) {
     const def = BDEF[b.t];
     if (!explored(b.x, b.y)) continue;
+    if (!onScreen(b.x + b.w / 2, b.y + b.d / 2, Math.max(b.w, b.d))) {
+      // свет от постройки за краем всё равно может доставать до экрана
+      if (def.light && !b.bld && lightOn(b, def, o)) lights.push({ x: b.x + b.w / 2, y: b.y + b.d / 2, z: 24, r: def.light.r, col: def.light.col, f: 1 });
+      continue;
+    }
     if (def.draw && !def.terraform) {
       let sy = 1, sxz = 1, lift = 0, hide = false;
       if (b.bld) { const ps = constructPose(b, def); sy = ps.sy ?? 1; sxz = ps.sxz ?? 1; lift = ps.lift || 0; hide = !!ps.hide; }
@@ -142,7 +150,7 @@ export function renderWorld(ctx, t, dt) {
     else if (def.home && !b.bld && b.st.glow && o.dusk) lights.push({ x: b.x + b.w / 2, y: b.y + b.d / 2, z: 20, r: 2.2 + b.w * .5, col: '#ffcf80', a: .8 });
   }
   for (const n of G.nodeMap.values()) {
-    if (!explored(n.x, n.y)) continue;
+    if (!explored(n.x, n.y) || !onScreen(n.x + .5, n.y + .5)) continue;
     const def = NDEF[n.t];
     let dx = 0;
     if (n.shk && nowS() - n.shk < .45) dx = Math.sin(nowS() * 60) * .05 * (1 - (nowS() - n.shk) / .45);

@@ -32,6 +32,18 @@ export function goTo(tx, ty, cb) {
   if (!path.length && cb) { cb(); p.onArrive = null; }
   return true;
 }
+// идти к клетке, до которой может быть не добраться: останавливаемся на самой близкой к ней достижимой
+export function goToward(tx, ty) {
+  const p = G.player, g = grid();
+  const f = flood(g.W, g.D, g.blocked, Math.floor(p.x), Math.floor(p.y));
+  let best = 0, bd = Infinity;
+  f.dist.forEach((steps, i) => {
+    if (steps < 0) return;
+    const d = Math.hypot(i % g.W - tx, Math.floor(i / g.W) - ty) + steps * 1e-4;   // из равноудалённых — та, куда ближе идти
+    if (d < bd) { bd = d; best = i; }
+  });
+  cancelAll(); p.path = pathFrom(f, best % g.W, Math.floor(best / g.W));
+}
 export function goToRect(x, y, w, d, cb) {
   const p = G.player, g = grid();
   const r = pathToRectGrid(g, Math.floor(p.x), Math.floor(p.y), x, y, w, d);
