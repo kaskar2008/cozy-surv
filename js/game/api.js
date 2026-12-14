@@ -103,21 +103,21 @@ export function canPlace(def, x, y, rot) {
 // ---------------------------------------------------------------- строительство
 // Подсказки при первой постройке (один раз)
 const HINTS = {
-  campfire: 'Нажми на костёр и выбери «Разжечь». Рядом можно поставить котелок, чайник и лавочки 🔥',
-  home: 'Нажми на дом дважды — зайти внутрь и расставить мебель 🏠',
-  rain_collector: 'Дождесборник вмещает мало воды. Поставь вплотную бак — и дожди будут копиться про запас 💧',
-  tank: 'Баки, колодец и трубы объединяются в сеть, если стоят вплотную. Подключай грядки, душ, дождеватели, дом…',
-  pot: 'Котелок работает только вплотную к горящему огню 🔥', kettle: 'Чайник работает только вплотную к горящему огню 🔥',
-  plot: 'Нажми на грядку и выбери семена. Поливай ведром — или подведи трубу.',
-  coop: 'Курам нужны корм и вода: поставь вплотную кормушку и поилку, а рядом ящик — он заберёт яйца 🥚',
-  beehive: 'Чем больше цветов рядом, тем больше мёда. Ящик вплотную сам заберёт его 🍯',
-  solar_panel: 'Соедини панель проводами с лампами, насосом, аккумулятором. Дом тоже можно подключить ⚡',
-  chimney: 'Теперь внутри дома можно поставить камин, печку и плиту 🔥',
-  cat_house: 'Через некоторое время в домике кто-то поселится…', dog_house: 'Через некоторое время у будки появится друг…',
-  mailbox: 'Иногда в ящик приходят письма с подарками ✉️',
-  woodshed: 'Дровница вплотную к костру или печи сама подкладывает дрова 🪵',
-  hot_tub: 'Подключи воду (бак вплотную) и поставь вплотную к горящему костру — вода нагреется 🛁',
-  sprinkler: 'Дождеватель поливает грядки вокруг, пока в сети труб есть вода 💦',
+  campfire: '🔥 Нажми на костёр и разожги',
+  home: '🏠 Дважды на дом — войти',
+  rain_collector: '💧 Поставь бак вплотную',
+  tank: '💧 Вплотную — одна водяная сеть',
+  pot: '🔥 Нужен огонь вплотную', kettle: '🔥 Нужен огонь вплотную',
+  plot: '🌱 Нажми на грядку — выбери семена',
+  coop: '🥚 Рядом: кормушка, поилка, ящик',
+  beehive: '🌸 Больше цветов — больше мёда',
+  solar_panel: '⚡ Соедини проводами',
+  chimney: '🔥 Дома можно ставить камин и плиту',
+  cat_house: '🐈 Скоро кто-то поселится…', dog_house: '🐕 Скоро появится друг…',
+  mailbox: '✉️ Жди писем с подарками',
+  woodshed: '🪵 Вплотную к огню — подкладывает дрова',
+  hot_tub: '🛁 Нужны бак и огонь вплотную',
+  sprinkler: '💦 Поливает грядки, пока в трубах вода',
 };
 export function place(def, x, y, rot) {
   const chk = canPlace(def, x, y, rot);
@@ -237,7 +237,7 @@ function finishGather(n, g) {
   let full = false, txt = [];
   for (const k in got) { const a = eco.add(k, got[k]); if (a < got[k]) full = true; if (a > 0) txt.push(`+${a}${itemIcon(k)}`); }
   if (txt.length) fx.floatText(n.x + .5, n.y + .5, txt.join(' '), '#fff6d0');
-  if (full) toast('Склад переполнен — построй ящик или корзину', 'warn');
+  if (full) toast('📦 Склад полон — нужен ящик', 'warn');
   stat('gathered');
   if (n.t === 'poop') toCompost(n);
   if (g.after === 'remove') removeNode(n);
@@ -250,8 +250,8 @@ function finishGather(n, g) {
 export function gatherNode(n) {
   const def = NDEF[n.t], g = def.gather(n);
   if (!g) {
-    if (def.uproot?.(n)) toast((n.st === 'empty' ? 'Ягоды ещё не выросли' : 'Пока растёт') + '. Выкорчевать можно через 🗑️ «Снести»');
-    else toast(n.st === 'empty' ? 'Здесь пока пусто — подожди, отрастёт' : 'Пока нечего собирать');
+    if (def.uproot?.(n)) toast((n.st === 'empty' ? 'Ягоды ещё не выросли' : 'Пока растёт') + ' · выкорчевать: 🗑️');
+    else toast(n.st === 'empty' ? '⏳ Ещё не отросло' : 'Пока нечего собирать');
     return;
   }
   if (g.tool && !hasTool(g.tool)) { toast(toolMsg(g.tool), 'warn'); return; }
@@ -272,7 +272,7 @@ function finishUproot(n) {
   removeNode(n);
   fx.dust(n.x + .5, n.y + .5, 10); sfx('remove');
   if (txt.length) fx.floatText(n.x + .5, n.y + .5, txt.join(' '), '#fff6d0');
-  if (full) toast('Склад переполнен — построй ящик или корзину', 'warn');   // клетку расчищаем всё равно
+  if (full) toast('📦 Склад полон — нужен ящик', 'warn');   // клетку расчищаем всё равно
   stat('uprooted');
 }
 export function uprootNode(n) {
@@ -287,7 +287,7 @@ export function uprootNode(n) {
 
 // ---------------------------------------------------------------- вода, рыбалка
 export function fishFrom(wx, wy) {
-  if (!hasTool('rod')) { toast('Нужна удочка — сделай её в крафте (кнопка 🛠️)', 'warn'); return; }
+  if (!hasTool('rod')) { toast('🎣 Нужна удочка — 🛠️ Крафт', 'warn'); return; }
   // ближайшая клетка суши рядом с точкой воды
   let best = null, bd = 1e9;
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = wx + dx, y = wy + dy; if (!inB(x, y) || G.blk[ti(x, y)]) continue; const dd = Math.hypot(dx, dy); if (dd < bd && nearWater(x, y, 1)) { bd = dd; best = [x, y]; } }
@@ -307,7 +307,7 @@ export function fishFrom(wx, wy) {
   });
 }
 export function fetchWaterNatural(wx, wy) {
-  if (!hasTool('bucket')) { toast('Нужно ведро — сделай его в крафте (кнопка 🛠️)', 'warn'); return; }
+  if (!hasTool('bucket')) { toast('🪣 Нужно ведро — 🛠️ Крафт', 'warn'); return; }
   if (eco.space('water') <= 0) { toast('Вёдра уже полные', 'warn'); return; }
   let best = null, bd = 1e9;
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = wx + dx, y = wy + dy; if (!inB(x, y) || G.blk[ti(x, y)]) continue; const dd = Math.hypot(dx, dy); if (dd < bd && nearWater(x, y, 1)) { bd = dd; best = [x, y]; } }
@@ -409,7 +409,7 @@ export function plantCrop(b, plotIdx, crop) {
   const c = CROPS[crop], p = b.st.plots[plotIdx];
   if (p.crop) return;
   if (!eco.has(c.seed)) { toast('Нет семян: ' + itemName(c.seed), 'warn'); return; }
-  if (season() === 3 && !BDEF[b.t].tags.includes('greenhouse')) { toast('Зимой на улице ничего не растёт — нужна теплица', 'warn'); return; }
+  if (season() === 3 && !BDEF[b.t].tags.includes('greenhouse')) { toast('❄️ Зимой нужна теплица', 'warn'); return; }
   doAt(b, 'Сажаю', 2, 'pick', () => {
     if (!eco.take(c.seed, 1)) return;
     p.crop = crop; p.prog = 0; p.moist = Math.max(p.moist, .5); p.fert = 0;
@@ -418,14 +418,14 @@ export function plantCrop(b, plotIdx, crop) {
 }
 export function waterPlot(b, plotIdx) {
   const p = b.st.plots[plotIdx];
-  if (!eco.has('water')) { toast('Нужна вода: набери ведро в пруду или у бака', 'warn'); return; }
+  if (!eco.has('water')) { toast('💧 Нет воды — набери ведро', 'warn'); return; }
   doAt(b, 'Поливаю', 1.6, 'pick', () => { if (eco.take('water', 1)) { p.moist = 1; fx.drop(b.x + 1, b.y + 1, 20); fx.floatText(b.x + 1, b.y + 1, '💧', '#cfeaff', 30); stat('watered'); addXp('garden', 1); sfx('splash'); } });
 }
 export function fertilizePlot(b, plotIdx) {
   const p = b.st.plots[plotIdx];
   if (!p.crop) return;
   if (p.fert) { toast('Уже удобрено'); return; }
-  if (!eco.has('compost')) { toast('Нужен компост — поставь компостную кучу', 'warn'); return; }
+  if (!eco.has('compost')) { toast('🟤 Нужна компостная куча', 'warn'); return; }
   doAt(b, 'Удобряю', 1.4, 'pick', () => { if (eco.take('compost', 1)) { p.fert = 1; addXp('garden', 1); fx.sparkle(b.x + 1, b.y + 1, 14, '#cfe8a0'); } });
 }
 export function harvestPlot(b, plotIdx) {
@@ -577,8 +577,8 @@ export function stargaze(b) {
 export function toggleMusic(b) { b.st.on = !b.st.on; if (b.st.on) stat('music'); }
 export function bathe(b) {
   const n = netOf(b, 'water');
-  if (!n || n.stock < 20) { toast('В купели мало воды — подведи воду из бака (нужно 20)', 'warn'); return; }
-  if (!heated(b)) { toast('Вода холодная: поставь купель вплотную к горящему костру или печи', 'warn'); return; }
+  if (!n || n.stock < 20) { toast('🛁 Мало воды (нужно 20)', 'warn'); return; }
+  if (!heated(b)) { toast('🛁 Холодно — нужен огонь вплотную', 'warn'); return; }
   doAt(b, 'Принимаю ванну', 14, 'bathe', () => { netTake(b, 'water', 20); G.needs.warmth = 100; addBuff('mood', 26, 360); addBuff('warm', 40, 240); G.needs.energy = Math.min(100, G.needs.energy + 12); stat('baths'); fx.sparkle(b.x + 1, b.y + 1, 30, '#bfe8ff', 10); sfx('chime'); });
 }
 export function shower(b) {
@@ -588,7 +588,7 @@ export function shower(b) {
 }
 export function sauna(b) {
   if (!isHot(b)) { toast('Растопи баню, чтобы попариться', 'warn'); return; }
-  if (!takeWaterFor(b, 3)) { toast('Нужна вода: бак рядом или 3 ведра воды', 'warn'); return; }
+  if (!takeWaterFor(b, 3)) { toast('🚿 Нужен бак или 3 воды', 'warn'); return; }
   doAt(b, 'Парюсь', 16, 'bathe', () => { G.needs.warmth = 100; G.needs.energy = Math.min(100, G.needs.energy + 15); addBuff('mood', 30, 420); addBuff('warm', 50, 300); stat('saunas'); fx.sparkle(G.player.x, G.player.y, 30, '#ffe6b0', 10); sfx('chime'); });
 }
 // сколько сытости даст лучшая «дешёвая» еда из рюкзака (сначала сырая рыба/яйцо, потом готовое)
@@ -639,7 +639,7 @@ export function upgradeHome(b) {
   for (let j = 0; j < nd; j++) for (let i = 0; i < nw; i++) {
     const tx = b.x + i, ty = b.y + j;
     if (!inB(tx, ty) || tileAt(tx, ty) === T.WATER) { toast('Не хватает места для расширения', 'warn'); return; }
-    const o = G.bAt[ti(tx, ty)]; if (o && o !== b.id) { toast('Рядом что-то мешает расширению — освободи клетки справа и снизу', 'warn'); return; }
+    const o = G.bAt[ti(tx, ty)]; if (o && o !== b.id) { toast('🏠 Тесно — освободи клетки справа и снизу', 'warn'); return; }
     const nn = nodeAt(tx, ty); if (nn && !softNode(nn)) { toast(blockedBy(nn), 'warn'); return; }
   }
   eco.pay(lv.cost);

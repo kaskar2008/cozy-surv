@@ -234,11 +234,11 @@ const roomLit = (home) => home.st.lampOn || darkness() < .45 || home.in.items.so
 export function furnActions(home, it) {
   const d = FDEF[it.t], acts = [], px = proxyOf(home, it);
   const A = (label, run, extra = {}) => acts.push({ label, run, ...extra });
-  if (d.sleep) A(`Лечь спать (качество ×${d.sleep.q})`, () => {
+  if (d.sleep) A(`😴 Спать · ×${d.sleep.q}`, () => {
     if (G.needs.energy > 92) { toast('Совсем не хочется спать'); return; }
     goItem(home, it, 'Укладываюсь', 1.2, 'pick', () => { const p = G.player; p.restPos = { x: p.x, y: p.y }; p.x = it.x + it.w / 2; p.y = it.y + it.d / 2 - .1; let q = d.sleep.q; if (G.cozy.list.some((l) => l.id === 'sleep_nook')) q += .25; startSleep('bed', q); });
   });
-  if (d.sit) A('Посидеть', () => {
+  if (d.sit) A('🪑 Посидеть', () => {
     const p = G.player;
     const ok = pl.goToRect(it.x, it.y, it.w, it.d, () => {
       const prev = { x: p.x, y: p.y }; p.x = it.x + it.w / 2; p.y = it.y + it.d / 2; p.restPos = prev;
@@ -251,22 +251,22 @@ export function furnActions(home, it) {
     if (G.cozy.list.some((l) => l.id === 'fireside') && heat) m += 4;
     addBuff('mood', m, 160); G.needs.energy = Math.min(100, G.needs.energy + 4); stat('sat'); fx.hearts(G.player.x, G.player.y, 34); sfx('chime');
   };
-  if (d.read) A('Почитать книгу', () => {
+  if (d.read) A('📖 Читать', () => {
     if (!roomLit(home)) { toast('Темновато читать — зажги лампу или свечу', 'warn'); return; }
     goItem(home, it, 'Читаю', d.read.dur, 'read', () => { let m = d.read.mood; if (G.cozy.list.some((l) => l.id === 'reading_nook')) m += 6; addBuff('mood', m, 240); stat('read'); fx.sparkle(G.player.x, G.player.y, 30, '#fff6b0', 5); sfx('chime'); });
   });
-  if (d.play) A('Играть музыку', () => goItem(home, it, 'Играю', d.play.dur, 'read', () => { addBuff('mood', Math.round(d.play.mood * (1 + bonus('art', 'play'))), 300); stat('played'); addXp('art', 3); sfx('chime'); for (let i = 0; i < 6; i++) setTimeout(() => fx.note(it.x + .5, it.y + .5, 40), i * 250); }));
-  if (d.diary) A('Записать мысли в дневник', () => goItem(home, it, 'Пишу', 8, 'read', () => { addBuff('mood', 14, 240); stat('diary'); toast(pick(DIARY)); sfx('chime'); }));
-  if (d.wardrobe) A('Переодеться…', () => S.hooks.openWardrobe && S.hooks.openWardrobe());
-  if (d.bath) A('Принять ванну', () => {
+  if (d.play) A('🎵 Играть', () => goItem(home, it, 'Играю', d.play.dur, 'read', () => { addBuff('mood', Math.round(d.play.mood * (1 + bonus('art', 'play'))), 300); stat('played'); addXp('art', 3); sfx('chime'); for (let i = 0; i < 6; i++) setTimeout(() => fx.note(it.x + .5, it.y + .5, 40), i * 250); }));
+  if (d.diary) A('📖 Дневник', () => goItem(home, it, 'Пишу', 8, 'read', () => { addBuff('mood', 14, 240); stat('diary'); toast(pick(DIARY)); sfx('chime'); }));
+  if (d.wardrobe) A('👕 Переодеться', () => S.hooks.openWardrobe && S.hooks.openWardrobe());
+  if (d.bath) A('🛁 Ванна', () => {
     if (!G.interior.heat) { toast('В комнате прохладно — растопи камин или печку, вода согреется', 'warn'); return; }
     if (!takeWaterFor(home, 15)) { toast('Нет воды: подведи бак к дому (нужно 15)', 'warn'); return; }
     goItem(home, it, 'Принимаю ванну', 14, 'bathe', () => { G.needs.warmth = 100; addBuff('mood', 26, 360); addBuff('warm', 40, 240); stat('baths'); fx.sparkle(it.x + 1, it.y + .5, 24, '#bfe8ff', 10); sfx('chime'); });
   });
   if (d.sink) {
     const w = waterAvailable(home);
-    A(`Набрать ведро (в сети: ${Math.floor(w)}💧)`, () => { if (!eco.has('bucket')) { toast('Нужно ведро', 'warn'); return; } if (w < 1) { toast('Воды нет: подведи бак вплотную к дому', 'warn'); return; } goItem(home, it, 'Набираю', 1.4, 'pick', () => { const k = Math.min(5, eco.space('water'), Math.floor(waterAvailable(home))); if (k > 0 && takeWaterFor(home, k)) { eco.add('water', k); fx.floatText(it.x + .5, it.y + .5, `+${k}💧`, '#cfeaff', 40); sfx('splash'); } }); }, { off: w < 1 });
-    A('Попить из крана', () => { if (!takeWaterFor(home, 3)) { toast('Воды нет', 'warn'); return; } goItem(home, it, 'Пью', 1.6, 'pick', () => { G.needs.thirst = Math.min(100, G.needs.thirst + 38); stat('drinks'); sfx('splash'); }); }, { off: w < 3 });
+    A(`🪣 Набрать · ${Math.floor(w)}💧`, () => { if (!eco.has('bucket')) { toast('Нужно ведро', 'warn'); return; } if (w < 1) { toast('Воды нет: подведи бак вплотную к дому', 'warn'); return; } goItem(home, it, 'Набираю', 1.4, 'pick', () => { const k = Math.min(5, eco.space('water'), Math.floor(waterAvailable(home))); if (k > 0 && takeWaterFor(home, k)) { eco.add('water', k); fx.floatText(it.x + .5, it.y + .5, `+${k}💧`, '#cfeaff', 40); sfx('splash'); } }); }, { off: w < 1 });
+    A('💧 Попить', () => { if (!takeWaterFor(home, 3)) { toast('Воды нет', 'warn'); return; } goItem(home, it, 'Пью', 1.6, 'pick', () => { G.needs.thirst = Math.min(100, G.needs.thirst + 38); stat('drinks'); sfx('splash'); }); }, { off: w < 3 });
   }
   if (d.music) A(it.st.on ? 'Выключить музыку' : 'Включить музыку', () => { if (!home.st.powered) { toast('Нет тока — подведи провода к дому', 'warn'); return; } it.st.on = !it.st.on; if (it.st.on) stat('music'); });
   return acts;

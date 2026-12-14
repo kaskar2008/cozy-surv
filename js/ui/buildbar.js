@@ -9,6 +9,7 @@ import * as eco from '../game/eco.js';
 import { unlocked, lockReason } from '../game/api.js';
 import { furnLock } from '../game/interior.js';
 import { showTip, hideTip, toast } from './ui.js';
+import { longPress } from './note.js';
 import { R } from '../render/scene.js';
 import { sfx } from '../core/audio.js';
 
@@ -57,6 +58,7 @@ function card(d, ins) {
   el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') showTip(tipHtml(d, ins), e.clientX, e.clientY); });
   el.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') showTip(tipHtml(d, ins), e.clientX, e.clientY); });
   el.addEventListener('pointerleave', hideTip);
+  longPress(el, () => defNote(d, ins));   // на тач-экране нет наведения: описание — по долгому нажатию
   return el;
 }
 function pickDef(d, ins) {
@@ -66,11 +68,12 @@ function pickDef(d, ins) {
   UI.tool = 'build'; if (ins) { UI.fdef = d; UI.def = null; } else { UI.def = d; UI.fdef = null; }
   UI.rot = 0; R.ghost = null; if (UI.touch) UI.mouse.in = false; renderBar(true); sfx('ui');   // на телефоне новый призрак снова встаёт по центру
 }
+export const defNote = (d, ins) => h('div', { class: 'def-note', html: tipHtml(d, ins) });
 function tipHtml(d, ins) {
   const cost = Object.entries(d.cost).map(([k, v]) => `<span class="${eco.count(k) >= v ? '' : 'miss'}">${v}${itemIcon(k)} ${itemName(k)}</span>`).join(' · ') || 'бесплатно';
   const lock = ins ? furnLock(d) : (unlocked(d) ? '' : lockReason(d));
   const sz = d.wall ? `${d.size[0]} на стене` : `${d.size[0]}×${d.size[1]}`;
-  return `<b>${d.icon} ${d.name}</b> <small>· ${sz}</small><div class="tdesc">${d.desc || ''}</div><div class="tcost">${cost}</div>${lock ? `<div class="tlock">🔒 ${lock}</div>` : ''}${d.drag ? '<div class="tnote">Тяни, чтобы поставить несколько</div>' : ''}`;
+  return `<b>${d.icon} ${d.name}</b> <small>· ${sz}</small><div class="tdesc">${d.desc || ''}</div><div class="tcost">${cost}</div>${lock ? `<div class="tlock">🔒 ${lock}</div>` : ''}${d.drag ? '<div class="tnote">↔ Тяни — поставит несколько</div>' : ''}`;
 }
 export function updateCards() {
   const ins = inside();

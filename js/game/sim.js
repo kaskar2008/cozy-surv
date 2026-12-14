@@ -22,7 +22,7 @@ import { updateFog } from './fog.js';
 
 const W_TABLE = [[.38, .22, .30, .10, 0], [.58, .20, .15, .07, 0], [.28, .24, .30, .18, 0], [.34, .20, 0, .10, .36]];
 const W_TYPES = ['clear', 'cloudy', 'rain', 'fog', 'snow'];
-const W_MSG = { rain: 'Начался дождь. Самое время для чая 🌧️', snow: 'Пошёл тихий снег ❄️', fog: 'Над островом стелется туман 🌫️', clear: 'Небо прояснилось ☀️', cloudy: 'Набежали облака ☁️' };
+const W_MSG = { rain: '🌧️ Начался дождь', snow: 'Пошёл тихий снег ❄️', fog: 'Над островом стелется туман 🌫️', clear: 'Небо прояснилось ☀️', cloudy: 'Набежали облака ☁️' };
 
 let acc = { cozy: 0, goals: 0, ui: 0 };
 
@@ -114,7 +114,7 @@ function needs(dt) {
   // мягкие напоминания
   G.hintT = (G.hintT || 0) - dt;
   if (G.hintT <= 0) {
-    const m = n.thirst < 22 ? 'Пора попить 💧 — набери воды или загляни к баку' : n.hunger < 22 ? 'Кажется, пора перекусить 🍞' : n.energy < 18 ? 'Глаза слипаются… может, вздремнуть? 😴' : n.warmth < 25 ? 'Зябко. Погрейся у огня 🔥' : null;
+    const m = n.thirst < 22 ? '💧 Пора попить' : n.hunger < 22 ? '🍞 Пора перекусить' : n.energy < 18 ? '😴 Пора поспать' : n.warmth < 25 ? '🔥 Зябко — погрейся' : null;
     if (m) { toast(m); G.hintT = 120; } else G.hintT = 8;
   }
 }
@@ -342,6 +342,6 @@ function onNewSeason() {
   if (s === 3 && G.weather.type === 'rain') G.weather.type = 'snow';
   if (s !== 3 && G.weather.type === 'snow') G.weather.type = 'cloudy';
   if (s !== 3) for (const b of [...G.bMap.values()]) if (b.t === 'snowman') { removeBld(b); toast('Снеговик растаял… до следующей зимы ☃️'); }
-  if (s === 3) toast('Зимой на улице ничего не растёт. Время теплицы, камина и горячего чая.');
+  if (s === 3) toast('❄️ Растёт только в теплице');
   stat('seasons');
 }

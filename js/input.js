@@ -20,6 +20,7 @@ import { setTool, cancelBuild, toggleBar, updateCards, renderBar } from './ui/bu
 import { closeModal, showTip, hideTip, moveTip, toast, askConfirm } from './ui/ui.js';
 import { openInventory, openCraft, openJournal, openMenu } from './ui/modals.js';
 import { setSpeed } from './ui/hud.js';
+import { closeNote } from './ui/note.js';
 import { initAudio, isMuted, setMuted, sfx } from './core/audio.js';
 import { save } from './game/save.js';
 
@@ -125,7 +126,7 @@ let hintT = -1e9;
 function queuedHint() {
   const p = G.player;
   if (G.speed || p.sleeping || !(p.path && p.path.length) || performance.now() - hintT < 6000) return;
-  hintT = performance.now(); toast('Приказ ждёт — сними паузу (P), и персонаж пойдёт', '');
+  hintT = performance.now(); toast(UI.touch ? '⏸ Пауза — нажми ▶' : '⏸ Пауза — нажми P', '');
 }
 function onMove(e) {
   if (UI.touch && pointers.has(e.pointerId)) {
@@ -201,7 +202,7 @@ function onKey(e) {
   if (e.target && /input|textarea/i.test(e.target.tagName)) return;
   if (G.frozen) return;   // игра приостановлена: открыта на другом устройстве
   const k = e.key.toLowerCase();
-  if (k === 'escape') { if (UI.modal) closeModal(); else if (UI.tool !== 'select') cancelBuild(); else if (UI.sel) clearSelection(); else openMenu(); return; }
+  if (k === 'escape') { if (closeNote()) return; if (UI.modal) closeModal(); else if (UI.tool !== 'select') cancelBuild(); else if (UI.sel) clearSelection(); else openMenu(); return; }
   if (UI.modal) return;
   keys.add(k);
   switch (k) {

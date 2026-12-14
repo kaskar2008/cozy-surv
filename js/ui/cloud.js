@@ -49,7 +49,7 @@ export async function openAuth({ onSuccess, onBack, backLabel = '← Назад'
     onSuccess();
   } }, mail, pass, msg, go, swap, forgot, h('button', { type: 'button', onclick: onBack }, backLabel));
   draw();
-  openModal(title, h('div', null, h('p', { class: 'muted' }, 'Нужны только почта и пароль. Игра будет храниться в облаке, и её можно продолжить с любого устройства.'), form), STICKY);
+  openModal(title, form, { ...STICKY, note: 'Нужны только почта и пароль. Игру из облака можно продолжить с любого устройства.' });
   setTimeout(() => mail.focus(), 50);
 }
 
@@ -57,9 +57,9 @@ export async function openAuth({ onSuccess, onBack, backLabel = '← Назад'
 export function chooseStorage(done) {
   const opt = (ic, name, hint, fn, off) => h('button', { class: 'choice', disabled: off, onclick: fn }, h('span', { class: 'ci' }, ic), h('div', null, h('b', null, name), h('small', null, hint)));
   const pick = () => openModal('🏝️ Где хранить игру?', h('div', { class: 'menu' },
-    opt('💾', 'На этом устройстве', 'Без регистрации. Игра хранится в браузере; другой браузер или устройство её не увидят.', () => { setMode('local'); closeModal(); done(); }),
-    opt('☁️', 'В облаке', cloud.configured() ? 'Нужны почта и пароль. Продолжишь с любого устройства.' : 'Пока недоступно в этой версии', () => openAuth({ title: '☁️ Игра в облаке', onBack: pick, onSuccess: afterLogin }), !cloud.configured()),
-    h('p', { class: 'muted' }, 'Потом можно переключиться в меню (⚙️).')), STICKY);
+    opt('💾', 'На этом устройстве', 'Без регистрации · только этот браузер', () => { setMode('local'); closeModal(); done(); }),
+    opt('☁️', 'В облаке', cloud.configured() ? 'Почта и пароль · с любого устройства' : 'Пока недоступно', () => openAuth({ title: '☁️ Игра в облаке', onBack: pick, onSuccess: afterLogin }), !cloud.configured()),
+    h('p', { class: 'muted' }, 'Можно сменить позже в ⚙️')), STICKY);
   const afterLogin = async () => {
     let r; try { r = await cloud.fetchSave(); } catch (e) { failModal(e, pick); return; }
     if (!r) { setMode('cloud'); activateCloud(); closeModal(); done(); return; }
@@ -107,8 +107,8 @@ export function openCloudMenu() {
   if (!cloud.configured()) { openModal('☁️ Облако', h('div', { class: 'menu' }, h('p', null, 'Облако пока не подключено к этой версии игры.'), back), { cls: 'narrow' }); return; }
   if (getMode() !== 'cloud') {
     openModal('☁️ Облако', h('div', { class: 'menu' },
-      h('p', null, 'Сейчас игра хранится только в этом браузере. В облаке её можно продолжить с любого устройства — нужны почта и пароль.'),
-      h('button', { class: 'primary', onclick: migrate }, '☁️ Перенести в облако'), back), { cls: 'narrow' });
+      h('p', null, '💾 Игра только в этом браузере.'),
+      h('button', { class: 'primary', onclick: migrate }, '☁️ Перенести в облако'), back), { cls: 'narrow', note: 'В облаке игру можно продолжить с любого устройства — нужны почта и пароль.' });
     return;
   }
   openModal('☁️ Облако', h('div', { class: 'menu' },

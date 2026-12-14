@@ -3,6 +3,7 @@ import { h, $ } from '../core/util.js';
 import { UI } from './state.js';
 import { S } from '../game/api.js';
 import { sfx } from '../core/audio.js';
+import { note, closeNote } from './note.js';
 
 export function initUI() {
   S.toastFn = toast;
@@ -12,14 +13,15 @@ export function toast(msg, kind = '') {
   while (root.children.length >= 4) root.firstChild.remove();
   const el = h('div', { class: 'toast ' + kind }, msg);
   root.append(el);
-  setTimeout(() => el.classList.add('out'), kind === 'goal' ? 6500 : 4200);
-  setTimeout(() => el.remove(), kind === 'goal' ? 7000 : 4700);
+  const life = kind === 'goal' ? 4500 : 2800 + Math.min(1800, String(msg).length * 25);   // чем длиннее, тем дольше
+  setTimeout(() => el.classList.add('out'), life);
+  setTimeout(() => el.remove(), life + 500);
 }
 export function openModal(title, body, opts = {}) {
   closeModal(true);
   const wrap = h('div', { class: 'modal-wrap', onclick: (e) => { if (e.target === wrap && !opts.sticky) closeModal(); } },
     h('div', { class: 'modal ' + (opts.cls || '') },
-      h('div', { class: 'modal-head' }, h('h2', null, title), opts.noClose ? null : h('button', { class: 'x', onclick: () => closeModal() }, '✕')),
+      h('div', { class: 'modal-head' }, h('h2', null, title), opts.note ? note(opts.note) : null, opts.noClose ? null : h('button', { class: 'x', onclick: () => closeModal() }, '✕')),
       h('div', { class: 'modal-body' }, body)));
   $('#modal-root').append(wrap);
   UI.modal = { wrap, onClose: opts.onClose };
@@ -33,6 +35,7 @@ export function askConfirm(title, text, okLabel, onYes) {
     h('button', { onclick: () => closeModal() }, 'Отмена')), { cls: 'narrow' });
 }
 export function closeModal(silent) {
+  closeNote();
   if (!UI.modal) return;
   const m = UI.modal; UI.modal = null; m.wrap.remove(); if (m.onClose && !silent) m.onClose();
 }

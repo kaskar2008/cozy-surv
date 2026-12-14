@@ -6,7 +6,8 @@ import { itemIcon, itemName } from '../data/items.js';
 import * as eco from '../game/eco.js';
 import { R } from '../render/scene.js';
 import { confirmPlace, rotateGhost } from '../input.js';
-import { cancelBuild } from './buildbar.js';
+import { cancelBuild, defNote } from './buildbar.js';
+import { note } from './note.js';
 
 let bar, title, mats, ok, lastSig = '';
 export function buildPlaceBar() {
@@ -28,7 +29,7 @@ export function updatePlaceBar() {
   const sig = def.id + cost.map((c) => c.have).join();
   if (sig === lastSig) return;   // эмодзи подменяются картинками — не пересоздаём без нужды
   lastSig = sig;
-  title.replaceChildren(def.icon + ' ' + def.name);
+  title.replaceChildren(def.icon + ' ' + def.name, note(() => defNote(def, !!UI.fdef), { label: 'Что это' }));
   mats.replaceChildren(...(cost.length
     ? cost.map((c) => h('div', { class: 'pb-mat' + (c.have < c.need ? ' miss' : '') },
       h('span', null, itemIcon(c.k)), h('b', null, `${c.have}/${c.need}`), h('small', null, itemName(c.k))))

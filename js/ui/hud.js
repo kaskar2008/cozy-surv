@@ -7,13 +7,14 @@ import { ITEMS, itemIcon } from '../data/items.js';
 import * as eco from '../game/eco.js';
 import { cozyLevel } from '../game/cozy.js';
 import { forecastOn } from '../game/skills.js';
-import { nextGoals, goalTask, goalProg, goalReward } from '../game/goals.js';
+import { nextGoals, goalProg, goalReward } from '../game/goals.js';
 import { UI } from './state.js';
 import { toast } from './ui.js';
 import { openInventory, openCraft, openJournal, openMenu, openNeeds } from './modals.js';
 import { takePhoto, centerPlayer } from '../input.js';
 import { buildPlaceBar, updatePlaceBar } from './placebar.js';
 import { isMuted, setMuted, initAudio } from '../core/audio.js';
+import { setTool } from './buildbar.js';
 import { exitHome, homeOf } from '../game/interior.js';
 import { bldName, wakeUp, startSleep } from '../game/api.js';
 
@@ -34,11 +35,12 @@ export function buildHUD() {
         h('button', { id: 'sp-pause', title: 'Пауза (P)', onclick: () => setSpeed(G.speed ? 0 : lastSp) }, '⏸'),
         h('button', { id: 'sp-cycle', title: 'Скорость', onclick: () => setSpeed(G.speed ? (G.speed === 1 ? 2 : G.speed === 2 ? 4 : 1) : lastSp) }, '▶')),
       h('div', { class: 'speed' }, ...[['⏸', 0], ['▶', 1], ['⏩', 2], ['⏭', 4]].map(([ic, v]) => h('button', { 'data-sp': v, title: ['Пауза (P)', 'Обычная скорость (1)', 'Быстро (2)', 'Очень быстро (3)'][[0, 1, 2, 4].indexOf(v)], onclick: () => setSpeed(v) }, ic)))),
-    h('div', { id: 'needs', title: 'Нажми, чтобы узнать подробнее', onclick: () => openNeeds() }, ...NEEDS.map(([k, ic, name, col]) => h('div', { class: 'need', 'data-k': k, title: name }, h('span', { class: 'ic' }, ic), h('div', { class: 'bar' }, h('i', { style: `background:${col}` }))))),
-    h('div', { id: 'cozybox', title: 'Нажми, чтобы узнать про уют', onclick: () => openJournal('cozy') }, h('div', { class: 'cz-top' }, h('span', null, '🧸 Уют '), h('b', { id: 'cz-n' })), h('div', { class: 'cz-name', id: 'cz-name' }), h('div', { class: 'bar' }, h('i', { id: 'cz-bar' }))),
+    h('div', { id: 'needs', title: 'Состояние', onclick: () => openNeeds() }, ...NEEDS.map(([k, ic, name, col]) => h('div', { class: 'need', 'data-k': k, title: name }, h('span', { class: 'ic' }, ic), h('div', { class: 'bar' }, h('i', { style: `background:${col}` }))))),
+    h('div', { id: 'cozybox', title: 'Уют', onclick: () => openJournal('cozy') }, h('div', { class: 'cz-top' }, h('span', null, '🧸 Уют '), h('b', { id: 'cz-n' })), h('div', { class: 'cz-name', id: 'cz-name' }), h('div', { class: 'bar' }, h('i', { id: 'cz-bar' }))),
     h('div', { id: 'goalhint' }),
     h('div', { id: 'interior-banner' }),
-    h('div', { id: 'sleepmsg' }, '😴 Спишь… нажми, чтобы проснуться'),
+    h('div', { id: 'modebar' }, h('b', null, '🗑️ Снос'), h('button', { 'aria-label': 'Выйти из режима сноса', onclick: () => setTool('select') }, '✕')),
+    h('div', { id: 'sleepmsg' }, '😴 Сон… нажми, чтобы проснуться'),
   );
   // телефон: все второстепенные кнопки живут в одном выпадающем меню (на десктопе скрыто в CSS)
   const more = (ic, t, fn, cls) => h('button', { class: cls || '', onclick: () => { closeMore(); fn(); } }, h('i', null, ic), h('small', null, t));
@@ -57,7 +59,7 @@ export function buildHUD() {
       h('button', { class: 'rot', title: 'Повернуть камеру вправо (E)', onclick: () => rotateCam(1) }, '⟳'),
       h('button', { title: 'Рюкзак (I)', onclick: openInventory }, '🎒'),
       h('button', { title: 'Крафт (C)', onclick: openCraft }, '🛠️'),
-      h('button', { title: 'Журнал: цели, уют, рецепты (J)', onclick: () => openJournal('goals') }, '📖'),
+      h('button', { title: 'Журнал (J)', onclick: () => openJournal('goals') }, '📖'),
       h('button', { title: 'Навыки (K)', onclick: () => openJournal('skills') }, '🌟'),
       h('button', { title: 'Сфотографировать (F)', onclick: takePhoto }, '📷'),
       h('button', { id: 'mute-btn', title: 'Звук (M)', onclick: () => { initAudio(); setMuted(!isMuted()); syncMute(); } }, '🔊'),
@@ -101,11 +103,12 @@ export function updateHUD(dt) {
   if (sig !== els.resSig) { els.resSig = sig; els.res.replaceChildren(...chips); }
   const g = nextGoals(2);
   const hs = g.map((x) => x.id + (goalProg(x) || '')).join();
-  if (hs !== els.hintSig) { els.hintSig = hs; els.hint.replaceChildren(...g.map((x) => h('div', { class: 'gh', title: x.desc, onclick: () => openJournal('goals', x.id) }, h('span', null, x.ic), h('div', null, h('b', null, x.name), h('small', null, x.desc)), h('div', { class: 'gt' }, h('b', null, goalTask(x), goalProg(x) ? h('em', null, ' · ' + goalProg(x)) : null), h('small', null, 'Награда ' + goalReward(x)))))); els.hint.style.display = g.length ? 'flex' : 'none'; }
+  if (hs !== els.hintSig) { els.hintSig = hs; els.hint.replaceChildren(...g.map((x) => h('button', { class: 'gh', onclick: () => openJournal('goals', x.id) }, h('span', null, x.ic), h('span', { class: 'gt' }, h('b', null, x.t), h('small', null, goalProg(x) ? h('em', null, goalProg(x)) : null, goalReward(x)))))); els.hint.style.display = g.length ? 'flex' : 'none'; }
   // интерьер
   const home = homeOf();
-  if (home) { const bsig = bldName(home) + G.cozy.total; if (els.bsig !== bsig) { els.bsig = bsig; els.banner.replaceChildren(h('span', null, '🏠 Внутри: ' + bldName(home)), h('button', { title: 'Поспать прямо на полу — без кровати хуже', onclick: () => { if (G.needs.energy > 92) toast('Совсем не хочется спать'); else startSleep('floor', 0.7); } }, '💤 Прилечь'), h('button', { onclick: exitHome }, '↩ Выйти из дома')); } els.banner.style.display = 'flex'; }
+  if (home) { const bsig = bldName(home) + G.cozy.total; if (els.bsig !== bsig) { els.bsig = bsig; els.banner.replaceChildren(h('span', null, '🏠 ' + bldName(home)), h('button', { title: 'Спать на полу (без кровати хуже)', onclick: () => { if (G.needs.energy > 92) toast('Совсем не хочется спать'); else startSleep('floor', 0.7); } }, '💤 Прилечь'), h('button', { onclick: exitHome }, '↩ Выйти')); } els.banner.style.display = 'flex'; }
   else { els.banner.style.display = 'none'; els.bsig = null; }
   els.sleep.style.display = G.player.sleeping ? 'block' : 'none';
+  $('#modebar').style.display = UI.tool === 'demolish' ? 'flex' : 'none';
   updatePlaceBar();
 }
