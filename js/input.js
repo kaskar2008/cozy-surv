@@ -220,7 +220,7 @@ export function updateGhost(force) {
     if (!g) { R.ghost = null; return; }
     g.valid = g.valid && eco.canAfford(d.cost);
     R.ghost = g; ghostKey = `${g.x},${g.y},${g.wall},${g.rot}`;
-    const msg = !g.valid ? (g.reason || (eco.canAfford(d.cost) ? '' : 'Не хватает материалов')) : '';
+    const msg = !g.valid ? (g.reason || (eco.canAfford(d.cost) || UI.touch ? '' : 'Не хватает материалов')) : '';   // на телефоне нехватку видно в панели постановки
     if (msg) showTip(`<span class="miss">${msg}</span>`, mx, my); else hideTip();
     return;
   }
@@ -238,7 +238,7 @@ export function updateGhost(force) {
   R.grid = true;
   R.ghost = { def: d, x, y, w: fake.w, d: fake.d, cw: fake.cw, cd: fake.cd, rot: fake.rot, v: fake.v, valid: chk.ok && afford && unl, badTiles: chk.bad, fake, links: chk.ok ? api.linksForGhost(d, fake) : [], radius: d.radius };
   if (!chk.ok) showTip(`<span class="miss">${chk.reason}</span>`, mx, my);
-  else if (!afford) showTip(`<span class="miss">Не хватает материалов</span>`, mx, my);
+  else if (!afford && !UI.touch) showTip(`<span class="miss">Не хватает материалов</span>`, mx, my);
   else if (R.ghost.links.length) showTip('🔗 Соединится: ' + [...new Set(R.ghost.links.map((l) => api.bldName(l.b)))].join(', '), mx, my);
   else hideTip();
 }

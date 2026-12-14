@@ -11,9 +11,8 @@ import { nextGoals, goalTask, goalProg, goalReward } from '../game/goals.js';
 import { UI } from './state.js';
 import { toast } from './ui.js';
 import { openInventory, openCraft, openJournal, openMenu, openNeeds } from './modals.js';
-import { takePhoto, confirmPlace, rotateGhost, centerPlayer } from '../input.js';
-import { R } from '../render/scene.js';
-import { cancelBuild } from './buildbar.js';
+import { takePhoto, centerPlayer } from '../input.js';
+import { buildPlaceBar, updatePlaceBar } from './placebar.js';
 import { isMuted, setMuted, initAudio } from '../core/audio.js';
 import { exitHome, homeOf } from '../game/interior.js';
 import { bldName, wakeUp, startSleep } from '../game/api.js';
@@ -50,10 +49,7 @@ export function buildHUD() {
       more('🌟', 'Навыки', () => openJournal('skills')), more('📷', 'Фото', takePhoto),
       more('🔊', 'Звук', () => { initAudio(); setMuted(!isMuted()); syncMute(); }, 'mute-btn'), more('⚙️', 'Меню', openMenu)));
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#more-menu, #more-btn')) closeMore(); }, true);
-  ui.append(h('div', { id: 'touchbar' },
-    h('button', { class: 'primary', onclick: confirmPlace }, '✓ Поставить'),
-    h('button', { title: 'Повернуть', onclick: rotateGhost }, '↻'),
-    h('button', { title: 'Отмена', onclick: cancelBuild }, '✕')));
+  buildPlaceBar();
   $('#rightcol').prepend(
     h('div', { id: 'menu-btns' },
       h('button', { title: 'К персонажу (Пробел)', onclick: centerPlayer }, '🎯'),
@@ -111,7 +107,5 @@ export function updateHUD(dt) {
   if (home) { const bsig = bldName(home) + G.cozy.total; if (els.bsig !== bsig) { els.bsig = bsig; els.banner.replaceChildren(h('span', null, '🏠 Внутри: ' + bldName(home)), h('button', { title: 'Поспать прямо на полу — без кровати хуже', onclick: () => { if (G.needs.energy > 92) toast('Совсем не хочется спать'); else startSleep('floor', 0.7); } }, '💤 Прилечь'), h('button', { onclick: exitHome }, '↩ Выйти из дома')); } els.banner.style.display = 'flex'; }
   else { els.banner.style.display = 'none'; els.bsig = null; }
   els.sleep.style.display = G.player.sleeping ? 'block' : 'none';
-  const tb = $('#touchbar'), on = UI.touch && UI.tool === 'build' && !!R.ghost;
-  tb.style.display = on ? 'flex' : 'none';
-  if (on) { tb.style.bottom = (innerHeight - $('#buildbar').getBoundingClientRect().top + 10) + 'px'; tb.firstChild.disabled = !R.ghost.valid; }
+  updatePlaceBar();
 }

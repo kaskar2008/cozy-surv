@@ -152,8 +152,20 @@ small { color: var(--ink2); font-size: 12px; }
 
 /* ---------- сенсорные экраны ---------- */
 html { touch-action: manipulation; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-#touchbar { position: absolute; left: 50%; transform: translateX(-50%); display: none; gap: 8px; padding: 8px; border-radius: 20px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow); z-index: 5; }
-#touchbar button { font-size: 18px; min-height: 46px; padding: 8px 18px; }
+/* панель постановки: на тач-экране заменяет панель построек, пока выбрано, что ставить */
+#placebar { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: min(360px, calc(100vw - 12px)); box-sizing: border-box; display: none; flex-direction: column; gap: 6px; padding: 8px; border-radius: 20px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow); z-index: 5; }
+body.placing #placebar { display: flex; }
+body.placing #buildbar { visibility: hidden; }   /* не display: прокрутка карточек должна сохраниться */
+.pb-name { font-size: 13px; font-weight: 700; text-align: center; }
+.pb-mats { display: flex; gap: 6px; }
+.pb-mat { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 1px; border-radius: 12px; background: rgba(143, 207, 106, .25); line-height: 1.25; }
+.pb-mat span { font-size: 20px; } .pb-mat b { font-size: 15px; font-variant-numeric: tabular-nums; } .pb-mat small { font-size: 11px; color: var(--ink2); white-space: nowrap; }
+.pb-mat.miss { background: rgba(212, 87, 74, .18); } .pb-mat.miss b { color: var(--red); }
+.pb-btns { display: flex; gap: 6px; } #placebar .pb-btns button { flex: 1; font-size: 20px; min-height: 46px; padding: 6px 0; } #placebar .pb-btns button:first-child { flex: 2; }
+@media (max-height: 520px) and (orientation: landscape) {   /* телефон лёжа: материалы и кнопки в один ряд */
+  #placebar { width: min(600px, calc(100vw - 12px)); flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+  .pb-name { flex: 0 0 100%; } .pb-mats { flex: 1 1 0; } .pb-btns { flex: 0 0 190px; align-items: center; }
+}
 body.touch button, body.touch .card { min-height: 40px; }
 body.touch .speed button { padding: 9px 12px; }
 body.touch #menu-btns button { padding: 8px 11px; }
