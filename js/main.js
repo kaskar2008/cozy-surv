@@ -1,7 +1,7 @@
 // Точка входа: инициализация, главный цикл, автосохранение.
 import { G, N, darkness, season } from './game/state.js';
 import { newGame } from './game/init.js';
-import { load, save, wipe, getMode, setMode } from './game/save.js';
+import { load, save, wipe, getMode, setMode, readLocal } from './game/save.js';
 import * as cloud from './game/cloud.js';
 import { cam, centerOn } from './render/camera.js';
 import { renderWorld, initScene, R } from './render/scene.js';
@@ -22,7 +22,8 @@ import { initUI } from './ui/ui.js';
 import { buildHUD, updateHUD, setSpeed } from './ui/hud.js';
 import { buildBar, renderBar, updateCards } from './ui/buildbar.js';
 import { initPanel, updatePanel, clearSelection } from './ui/panel.js';
-import { openIntro } from './ui/modals.js';
+import './ui/modals.js';
+import { initCoach, startCoach, updateCoach } from './ui/coach.js';
 import { showMainMenu, hideMainMenu } from './ui/mainMenu.js';
 import { chooseStorage, resolveSave, watchConflicts, activateCloud, watchOtherTab, RESUME_KEY } from './ui/cloud.js';
 import { claimTab } from './game/tabLock.js';
@@ -32,7 +33,7 @@ import { UI } from './ui/state.js';
 import * as api from './game/api.js';
 import * as skills from './game/skills.js';
 import { initEmoji, preloadEmoji } from './core/emoji.js';
-import { prefs, applyText } from './core/prefs.js';
+import { prefs, setPref, applyText } from './core/prefs.js';
 import { prof, mark, now, hooks } from './core/prof.js';
 
 const canvas = document.getElementById('game'), overlay = document.getElementById('overlay'), ctx = overlay.getContext('2d');
@@ -78,7 +79,7 @@ function frame(ts) {
     t0 = mark('fx', t0);
     if (G.scene === 'world') renderWorld(ctx, time, dt); else renderInterior(ctx, time, dt);
     t0 = mark('render', t0);
-    updateHUD(rdt); updatePanel(rdt); t0 = mark('ui', t0);
+    updateHUD(rdt); updatePanel(rdt); updateCoach(rdt); t0 = mark('ui', t0);
     cardT -= rdt; if (cardT <= 0) { cardT = .5; updateCards(); }
     audioT -= rdt;
     if (audioT <= 0) {
@@ -92,6 +93,8 @@ function frame(ts) {
 
 // «Новая игра» с главного экрана: убираем прежнее сохранение (и облачное тоже), дальше всё как при первом запуске
 async function discardSave() {
+  // игрок с начатым островом обучение уже не увидит (кроме того, кто бросил его на полпути)
+  try { const raw = readLocal(); if (getMode() === 'cloud' || (raw && !JSON.parse(raw).flags?.tut)) setPref('tutorialSeen', true); } catch (e) { }
   if (getMode() === 'cloud') { try { await cloud.init(); await cloud.deleteSave(); } catch (e) { } }
   wipe(); setMode(null);
 }
@@ -103,18 +106,18 @@ async function boot() {
   const emojiReady = Promise.race([preloadEmoji(), new Promise((r) => setTimeout(r, 3000))]);   // готовы до первого кадра, но медленная сеть игру не держит
   const wantFresh = new URLSearchParams(location.search).has('fresh');
   if (wantFresh) history.replaceState(null, '', location.pathname);
-  // ?fresh=1 (после «Новой игры» из игры) — сразу к выбору хранилища и приветствию; иначе — главный экран
+  // ?fresh=1 (после «Новой игры» из игры) — сразу к выбору хранилища и новой игре; иначе — главный экран
   let resume = false;   // «Продолжить здесь» из замершей вкладки
   try { resume = !!sessionStorage.getItem(RESUME_KEY); sessionStorage.removeItem(RESUME_KEY); } catch (e) { }
   const choice = wantFresh ? 'new' : resume ? 'continue' : await showMainMenu();
   claimTab();   // с этого момента играет и сохраняет эта вкладка; читаем сохранение уже после
   if (choice === 'new' && !wantFresh) await discardSave();
   const src = await resolveSave(choice === 'new');   // локально — сразу; в облачном режиме — после входа в аккаунт
-  if (src.raw && load(src.raw)) { /* продолжаем */ } else { newGame(); fresh = true; }
+  if (src.raw && load(src.raw)) { if (!G.flags.tut) setPref('tutorialSeen', true); } else { newGame(); fresh = true; }
   const picker = fresh && src.picker;
   ensureLinks(); computeCozy();
   await emojiReady;
-  initUI(); buildHUD(); buildBar(); initPanel(); initInput(canvas);
+  initUI(); buildHUD(); buildBar(); initPanel(); initInput(canvas); initCoach();
   centerOn(G.player.x, G.player.y); cam.zoom = innerWidth < 700 ? 0.8 : 1.05;
   G.speed = G.speed ?? 1; if (G.speed === 0 && !fresh) G.speed = 1;
   renderBar();
@@ -125,7 +128,7 @@ async function boot() {
   watchConflicts(); watchOtherTab(); activateCloud();
   if (src.offline) toast('Нет связи с облаком — играем с сохранения на устройстве, позже отправим');
   if (src.push) { save(); cloud.flush(); }
-  // новая игра = чистый первый запуск: стираем сохранение и перезагружаем страницу (?fresh=1) — дальше всё как при первом открытии, с приветственным окном и паузой
+  // новая игра = чистый первый запуск: стираем сохранение и перезагружаем страницу (?fresh=1) — дальше всё как при первом открытии
   S.hooks.newGame = async () => {
     G.noSave = true;   // иначе при закрытии страницы старая игра сохранится заново
     if (getMode() === 'cloud') { toast('Удаляю игру из облака…'); try { await cloud.deleteSave(); } catch (e) { } }
@@ -141,8 +144,8 @@ async function boot() {
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   await hideMainMenu();
   if (fresh) {
-    const intro = () => openIntro(() => { delete G.noSave; setSpeed(1); save(); });
-    picker ? chooseStorage(intro) : intro();
+    const start = () => { delete G.noSave; setSpeed(1); startCoach(); save(); };
+    picker ? chooseStorage(start) : start();
   }
 }
 // офлайн: только в сборке, на dev-сервере кеш мешал бы правкам

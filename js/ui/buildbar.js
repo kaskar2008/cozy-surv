@@ -41,7 +41,7 @@ export function toggleBar() { UI.buildOpen = !UI.buildOpen; root.classList.toggl
 export function renderBar(soft) {
   const ins = inside(), cats = ins ? FCATS : BCATS, cur = ins ? UI.fcat : UI.cat;
   catRow.replaceChildren(...[
-    ...cats.map((c) => h('button', { class: 'cat' + (c.id === cur && UI.tool !== 'demolish' ? ' on' : ''), onclick: () => { if (!UI.buildOpen) toggleBar(); if (ins) UI.fcat = c.id; else UI.cat = c.id; if (UI.tool === 'demolish') UI.tool = 'select'; renderBar(); sfx('ui'); } }, c.icon, h('span', null, c.name))),
+    ...cats.map((c) => h('button', { class: 'cat' + (c.id === cur && UI.tool !== 'demolish' ? ' on' : ''), 'data-cat': c.id, onclick: () => { if (!UI.buildOpen) toggleBar(); if (ins) UI.fcat = c.id; else UI.cat = c.id; if (UI.tool === 'demolish') UI.tool = 'select'; renderBar(); sfx('ui'); } }, c.icon, h('span', null, c.name))),
     ins ? null : h('button', { class: 'cat tool' + (UI.tool === 'demolish' ? ' on' : ''), title: 'Снести постройку — вернёт 60% материалов, или выкорчевать пенёк и куст (X)', onclick: () => setTool(UI.tool === 'demolish' ? 'select' : 'demolish') }, '🗑️', h('span', null, 'Снести')),
   ].filter(Boolean));
   const list = ins ? Object.values(FDEF).filter((d) => d.cat === cur) : Object.values(BDEF).filter((d) => d.cat === cur);

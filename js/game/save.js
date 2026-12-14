@@ -24,7 +24,7 @@ export function copyCloudToLocal() { try { const k = storeKey(); const raw = k &
 export const dayOf = () => Math.floor(G.t / DAY) + 1;
 export function hasSave() { try { const k = storeKey(); return !!k && !!localStorage.getItem(k); } catch (e) { return false; } }
 export function save() {
-  if (G.noSave) return false;   // пока открыто приветственное окно, новая игра не сохраняется: перезагрузка снова покажет его
+  if (G.noSave) return false;   // пока не выбрано, где хранить, новая игра не сохраняется: перезагрузка снова спросит
   if (!ownsSave()) return false;   // игру уже запустили в другой вкладке: её прогресс не затираем
   const key = storeKey(); if (!key) return false;   // облачный режим, но аккаунт ещё не определён
   try {

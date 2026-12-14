@@ -294,13 +294,3 @@ S.hooks.openTraveler = (story, gift, trades) => {
     gift ? h('div', { class: 'gift' }, 'Путник оставил тебе: ', ...goods(gift)) : null,
     h('h3', null, 'Обмен'), list), { cls: 'narrow paper' });
 };
-export function openIntro(onStart) {
-  const touch = isTouch();
-  const step = (ic, title, more) => h('div', null, h('span', null, ic), h('b', null, title), note(more));
-  openModal('🏝️ Уютный остров', h('div', { class: 'intro' },
-    h('div', { class: 'how big' },
-      step('🎯', 'Нажимай — идти и собирать', 'На землю — идти. На траву, камни, ягоды и деревья — собрать.'),
-      step('🔨', 'Строй из панели снизу', touch ? 'Выбери постройку, коснись земли и нажми «✓». Один палец двигает камеру, два — масштаб и поворот. Долгое нажатие на карточку — описание.' : 'Выбери постройку и кликни по земле. R — повернуть, ПКМ — отмена, колесо — масштаб, Alt (⌥) + перетаскивание — крутить камеру.'),
-      step('🔗', 'Ставь вплотную — работают вместе', 'Бак + дождесборник, котелок + костёр, ящик + курятник…')),
-    h('button', { class: 'primary big', onclick: () => { closeModal(); onStart && onStart(); } }, 'Начать жить 🌿')), { cls: 'narrow paper', sticky: true, noClose: true, note: 'Здесь нет зомби и паники — только тихий остров, костёр, чайник и всё время мира.' });
-}
