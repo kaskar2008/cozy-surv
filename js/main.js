@@ -133,4 +133,6 @@ async function boot() {
     picker ? chooseStorage(intro) : intro();
   }
 }
+// офлайн: только в сборке, на dev-сервере кеш мешал бы правкам
+if (import.meta.env.PROD) navigator.serviceWorker?.register('./sw.js').catch((e) => console.warn(e));
 boot();

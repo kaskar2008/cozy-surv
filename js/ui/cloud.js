@@ -87,7 +87,8 @@ export async function resolveSave(wantFresh) {
     return resolveSave(false);
   }
   let remote = null;
-  if (cloud.signedIn()) { try { remote = await cloud.fetchSave(); } catch (e) { offline = true; } }
+  if (!navigator.onLine) offline = true;   // сети точно нет — не ждём таймаутов облака
+  else if (cloud.signedIn()) { try { remote = await cloud.fetchSave(); } catch (e) { offline = true; } }
   closeModal(true);
   const cached = readCache(u);
   let raw = null, push = false;

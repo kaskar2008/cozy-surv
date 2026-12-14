@@ -9,6 +9,19 @@
         "dev"
       ],
       "port": 5173
+    },
+    {
+      "name": "cozy-island-build",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173
     }
   ]
 }

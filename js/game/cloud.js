@@ -7,9 +7,12 @@ const SDK = 'https://www.gstatic.com/firebasejs/11.10.0/';
 const PUSH_EVERY = 30000;            // не чаще раза в полминуты (плюс сразу при сворачивании вкладки)
 const SID = Math.random().toString(36).slice(2) + Date.now().toString(36);   // «личность» этой открытой вкладки
 const UID_KEY = 'cozy-island-cloud-uid';
+const KNOWN_KEY = 'cozy-island-cloud-known-';   // + uid: savedAt последней облачной версии, которую видело это устройство
 const st = { user: null, lastUid: null, status: 'idle', at: 0, err: '', conflict: null, frozen: false };
 let unsub = null, frozenFn = null, M = null, auth = null, db = null, initP = null, lastKnown = 0, pending = null, timer = 0, lastPush = 0, busy = false, conflictFn = null;
-try { st.lastUid = localStorage.getItem(UID_KEY); } catch (e) { }
+try { st.lastUid = localStorage.getItem(UID_KEY); lastKnown = +localStorage.getItem(KNOWN_KEY + st.lastUid) || 0; } catch (e) { }
+// помним и после перезагрузки: иначе после игры без сети своё же облачное сохранение выглядит чужим
+const know = (t) => { lastKnown = t; try { localStorage.setItem(KNOWN_KEY + uid(), t); } catch (e) { } };
 
 const CFG = FIREBASE_CONFIG;
 export const configured = () => !!CFG.apiKey;
@@ -36,6 +39,8 @@ async function sdk() {
   const imp = (n) => import(/* @vite-ignore */ SDK + n);
   const [a, au, fs] = await withTimeout(Promise.all([imp('firebase-app.js'), imp('firebase-auth.js'), imp('firebase-firestore.js')]), 15000);
   const app = a.initializeApp(CFG);
+  // откладываем SDK для игры без сети (отдаёт его js/sw.js)
+  globalThis.caches?.open('cozy-sdk').then((c) => c.addAll(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map((n) => SDK + n))).catch(() => { });
   M = { ...a, ...au, ...fs }; auth = M.getAuth(app); db = M.getFirestore(app);
   return M;
 }
@@ -72,13 +77,13 @@ const ref = (u) => M.doc(db, 'users', u, 'saves', 'main');
 export async function fetchSave() {
   await init(); if (!st.user) throw Object.assign(new Error('no user'), { code: 'auth/no-user' });
   const snap = await withTimeout(M.getDoc(ref(st.user.uid)), 10000);
-  if (!snap.exists()) { lastKnown = 0; return null; }
-  const d = snap.data(); lastKnown = d.savedAt || 0;
+  if (!snap.exists()) { know(0); return null; }
+  const d = snap.data(); know(d.savedAt || 0);
   return { json: await unpack(d), savedAt: d.savedAt || 0, day: d.day || 0 };
 }
 export async function deleteSave() {
   await init(); if (!st.user) return;
-  await withTimeout(M.deleteDoc(ref(st.user.uid)), 8000); lastKnown = 0; pending = null;
+  await withTimeout(M.deleteDoc(ref(st.user.uid)), 8000); know(0); pending = null;
 }
 
 // ---- одна активная игра на аккаунт ----
@@ -123,7 +128,7 @@ export async function flush() {
       if (remoteAt > lastKnown) throw Object.assign(new Error('conflict'), { conflict: { savedAt: remoteAt, day: s.data().day || 0 } });   // кто-то сохранил с другого устройства
       tx.set(r, { ...packed, savedAt: p.savedAt, day: p.day });
     }), 15000);
-    lastKnown = p.savedAt; lastPush = Date.now(); st.status = 'ok'; st.at = lastPush; st.err = '';
+    know(p.savedAt); lastPush = Date.now(); st.status = 'ok'; st.at = lastPush; st.err = '';
   } catch (e) {
     pending ||= p;
     if (st.frozen) { }
@@ -136,6 +141,6 @@ export async function flush() {
 }
 // Решение конфликта: «мои» — перезаписать облако этой игрой; «их» — забрать облачную (вернёт сохранение).
 export async function resolveConflict(keepMine) {
-  if (keepMine) { lastKnown = st.conflict ? st.conflict.savedAt : lastKnown; st.conflict = null; st.status = 'idle'; await flush(); return null; }
+  if (keepMine) { know(st.conflict ? st.conflict.savedAt : lastKnown); st.conflict = null; st.status = 'idle'; await flush(); return null; }
   const r = await fetchSave(); st.conflict = null; pending = null; st.status = 'idle'; return r;
 }
