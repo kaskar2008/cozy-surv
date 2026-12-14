@@ -8,6 +8,8 @@ let pop = null, anchor = null, pinned = false;
 const content = (c) => [typeof c === 'function' ? c() : c].flat().filter(Boolean).map((x) => (typeof x === 'string' ? h('p', null, x) : x));
 
 export function openNote(at, body, pin) {
+  // та же сноска (или панель перерисовалась под курсором и значок новый): не пересоздаём, иначе мигает
+  if (pop && (anchor === at || (at.dataset.note && anchor?.dataset.note === at.dataset.note))) { adopt(at); pinned ||= !!pin; return; }
   closeNote();
   anchor = at; pinned = !!pin;
   pop = h('div', { id: 'note', role: 'tooltip' }, ...content(body));
@@ -15,6 +17,7 @@ export function openNote(at, body, pin) {
   at.classList.add('open');
   place(at);
 }
+function adopt(at) { anchor?.classList.remove('open'); anchor = at; at.classList.add('open'); }
 export function closeNote() {
   if (!pop) return false;
   pop.remove(); anchor?.classList.remove('open'); pop = anchor = null; pinned = false;
@@ -44,7 +47,7 @@ export function keepNote(root) {
   if (!pop || anchor?.isConnected) return;
   const key = anchor?.dataset.note, next = key && root.querySelector(`[data-note="${key}"]`);
   if (!next) { closeNote(); return; }
-  anchor = next; next.classList.add('open');
+  adopt(next);
 }
 // долгое нажатие на элемент без значка (карточка постройки): показать сноску и не считать это выбором
 export function longPress(el, body) {

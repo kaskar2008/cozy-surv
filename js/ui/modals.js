@@ -23,7 +23,7 @@ import { buffSum } from '../game/api.js';
 import { SKILLS, SKILL_IDS, MAX_LVL, CONSTS } from '../data/skills.js';
 import { levelOf, progressOf, recipeLock, lockText } from '../game/skills.js';
 import { exploredPct } from '../game/fog.js';
-import { note, keepNote } from './note.js';
+import { note } from './note.js';
 
 export function openInventory() {
   const body = h('div', { class: 'inv' });
@@ -94,20 +94,29 @@ function moodFactors() {
   return f;
 }
 export function openNeeds() {
-  const body = h('div', { class: 'needs-info' });
-  let timer = 0;
+  const rows = NEED_INFO.map(([k, ic, name, col, what, fix]) => {
+    const val = h('span', { class: 'ni-v' }), fill = h('i', { style: `background:${col}` }), list = k === 'mood' ? h('ul', { class: 'mood-f' }) : null;
+    const el = h('div', { class: 'ni' },
+      h('div', { class: 'ni-top' }, h('span', { class: 'ni-ic' }, ic), h('b', null, name), note(what, { key: k }), val),
+      h('div', { class: 'bar' }, fill),
+      h('div', { class: 'ni-fix' }, ...fix.map((f) => h('span', { class: 'chip' }, f))),
+      list);
+    return { k, el, val, fill, list };
+  });
+  let timer = 0, moodSig = null;
+  // обновляем значения на месте: пересборка окна сбрасывала бы наведение и нажатия по значкам «i»
   const draw = () => {
-    body.replaceChildren(
-      ...NEED_INFO.map(([k, ic, name, col, what, fix]) => {
-        const v = Math.round(G.needs[k]);
-        return h('div', { class: 'ni' + (v < 25 ? ' low' : '') },
-          h('div', { class: 'ni-top' }, h('span', { class: 'ni-ic' }, ic), h('b', null, name), note(what, { key: k }), h('span', { class: 'ni-v' }, `${v}% · ${stateWord(v)}`)),
-          h('div', { class: 'bar' }, h('i', { style: `width:${Math.max(2, v)}%;background:${col}` })),
-          h('div', { class: 'ni-fix' }, ...fix.map((f) => h('span', { class: 'chip' }, f))),
-          k === 'mood' ? h('ul', { class: 'mood-f' }, ...moodFactors()) : null);
-      }));
-    keepNote(body);
+    for (const { k, el, val, fill, list } of rows) {
+      const v = Math.round(G.needs[k]);
+      el.classList.toggle('low', v < 25);
+      val.textContent = `${v}% · ${stateWord(v)}`;
+      fill.style.width = Math.max(2, v) + '%';
+      if (!list) continue;
+      const f = moodFactors(), sig = f.map((x) => x.textContent).join('|');
+      if (sig !== moodSig) { moodSig = sig; list.replaceChildren(...f); }
+    }
   };
+  const body = h('div', { class: 'needs-info' }, ...rows.map((r) => r.el));
   draw();
   timer = setInterval(() => { if (!document.body.contains(body)) clearInterval(timer); else draw(); }, 700);
   openModal('🧍 Состояние', body, { onClose: () => clearInterval(timer), note: 'Шкалы не опасны: если их запустить, упадёт настроение, а работа и ходьба станут медленнее.' });
