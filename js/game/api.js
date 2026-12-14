@@ -1,6 +1,6 @@
 // Игровое API: строительство, сбор, крафт, еда, сон. Через него работают UI и постройки.
 import { G, N, day, season, hour, darkness, isNight } from './state.js';
-import { T, inB, ti, tileAt, isWater, nodeAt, bldAt, addNode, removeNode, addBld, removeBld, nearWater, rebuildOcc } from './world.js';
+import { T, inB, ti, tileAt, isWater, nodeAt, bldAt, addNode, removeNode, addBld, removeBld, restoreBld as restoreSite, nearWater, rebuildOcc } from './world.js';
 import * as eco from './eco.js';
 import { neighborsOfRect, netOf, netAdd, netTake, isHot, heated, ensureLinks } from './nets.js';
 import * as pl from './player.js';
@@ -17,6 +17,7 @@ import { PET_FOOD, HUNGRY, petWord } from '../data/pets.js';
 import { explored, exploredNear } from './fog.js';
 import { addXp, bonus, recipeLock, lockText, findConstellation, COOKING } from './skills.js';
 import { CONSTS } from '../data/skills.js';
+import { remember } from './undo.js';
 
 export const S = { fx, eco, G, toast: () => {}, hooks: {} };
 export const toast = (msg, kind) => S.toastFn && S.toastFn(msg, kind);
@@ -197,7 +198,7 @@ export function refundOf(b) {
   return cost;
 }
 export function demolish(b) {
-  const def = BDEF[b.t];
+  const def = BDEF[b.t], before = { ...G.inv }, pets = G.pets.filter((p) => p.home === b.id), ground = tilesUnder(b), name = bldName(b);
   eco.refund(refundOf(b), b.bld ? 1 : 0.6);   // отмена стройки возвращает всё
   if (b.in) for (const it of b.in.items) { const fd = S.furnDef && S.furnDef(it.t); if (fd) eco.refund(fd.cost, 0.6); }
   seatRemoved(b.x, b.y, b.w, b.d);
@@ -206,6 +207,22 @@ export function demolish(b) {
   fx.dust(b.x + b.w / 2, b.y + b.d / 2, 10); sfx('remove');
   ensureLinks();
   if (G.sel === b.id) G.sel = null;
+  remember(def.icon, name, before, () => restoreBld(b, pets, ground));
+}
+const cellsOf = (b) => { const out = []; for (let j = 0; j < b.d; j++) for (let i = 0; i < b.w; i++) out.push([b.x + i, b.y + j]); return out; };
+const tilesUnder = (b) => cellsOf(b).map(([x, y]) => tileAt(x, y)).join();
+// отмена сноса: пока ходили, на этом месте могли что-то построить, посадить или выкопать пруд
+function restoreBld(b, pets, ground) {
+  const taken = cellsOf(b).some(([x, y]) => { const n = nodeAt(x, y); return bldAt(x, y) || (n && !softNode(n)); });
+  if (taken || tilesUnder(b) !== ground) return 'Место уже занято';
+  const def = BDEF[b.t];
+  if (def.pet && [...G.bMap.values()].some((o) => BDEF[o.t].pet === def.pet)) return 'Такой домик уже есть';
+  for (const [x, y] of cellsOf(b)) { const n = nodeAt(x, y); if (n) removeNode(n); }
+  restoreSite(b);
+  G.pets.push(...pets.filter((p) => !G.pets.includes(p)));
+  ensureLinks(); nudgeWorldPlayer();
+  fx.dust(b.x + b.w / 2, b.y + b.d / 2, 10); sfx('place');
+  return '';
 }
 
 // ---------------------------------------------------------------- сбор ресурсов

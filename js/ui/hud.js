@@ -17,6 +17,7 @@ import { isMuted, setMuted, initAudio } from '../core/audio.js';
 import { setTool } from './buildbar.js';
 import { exitHome, homeOf } from '../game/interior.js';
 import { bldName, wakeUp, startSleep } from '../game/api.js';
+import { buildUndoBar, updateUndoBar } from './undobar.js';
 
 const WX = { clear: '☀️', cloudy: '☁️', rain: '🌧️', fog: '🌫️', snow: '❄️' };
 const NEEDS = [['thirst', '💧', 'Жажда', '#5aa8e0'], ['hunger', '🍞', 'Сытость', '#e0a24a'], ['energy', '⚡', 'Бодрость', '#8fcf6a'], ['warmth', '🔥', 'Тепло', '#e8714a'], ['mood', '😊', 'Настроение', '#e87aa8']];
@@ -39,7 +40,9 @@ export function buildHUD() {
     h('div', { id: 'cozybox', title: 'Уют', onclick: () => openJournal('cozy') }, h('div', { class: 'cz-top' }, h('span', null, '🧸 Уют '), h('b', { id: 'cz-n' })), h('div', { class: 'cz-name', id: 'cz-name' }), h('div', { class: 'bar' }, h('i', { id: 'cz-bar' }))),
     h('div', { id: 'goalhint' }),
     h('div', { id: 'interior-banner' }),
-    h('div', { id: 'modebar' }, h('b', null, '🗑️ Снос'), h('button', { 'aria-label': 'Выйти из режима сноса', onclick: () => setTool('select') }, '✕')),
+    h('div', { id: 'bottomstack' },
+      buildUndoBar(),
+      h('div', { id: 'modebar' }, h('b', null, '🗑️ Снос'), h('button', { 'aria-label': 'Выйти из режима сноса', onclick: () => setTool('select') }, '✕'))),
     h('div', { id: 'sleepmsg' }, '😴 Сон… нажми, чтобы проснуться'),
   );
   // телефон: все второстепенные кнопки живут в одном выпадающем меню (на десктопе скрыто в CSS)
@@ -111,4 +114,5 @@ export function updateHUD(dt) {
   els.sleep.style.display = G.player.sleeping ? 'block' : 'none';
   $('#modebar').style.display = UI.tool === 'demolish' ? 'flex' : 'none';
   updatePlaceBar();
+  updateUndoBar();
 }

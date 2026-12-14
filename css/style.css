@@ -313,7 +313,9 @@ button.fn.open { background: var(--accent2); color: var(--ink); }
 #goalhint .gt { display: block; min-width: 0; } #goalhint .gt b { display: block; line-height: 1.25; } #goalhint .gt small { display: flex; gap: 8px; } #goalhint .gt em { font-style: normal; color: var(--accent); font-weight: 700; }
 
 /* режим сноса: видно, что он включён, и как из него выйти */
-#modebar { position: absolute; left: 50%; bottom: 214px; transform: translateX(-50%); display: none; align-items: center; gap: 10px; padding: 5px 6px 5px 16px; border-radius: 16px; background: #fbe3dc; border: 1px solid #e8a090; box-shadow: var(--shadow); color: #a23a2e; white-space: nowrap; }
+#bottomstack { position: absolute; z-index: 6; left: 50%; bottom: 214px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none !important; }
+#bottomstack > * { pointer-events: auto; }
+#modebar { display: none; align-items: center; gap: 10px; padding: 5px 6px 5px 16px; border-radius: 16px; background: #fbe3dc; border: 1px solid #e8a090; box-shadow: var(--shadow); color: #a23a2e; white-space: nowrap; }
 
 /* касание: всё, по чему попадают пальцем, не меньше 44 px */
 body.touch .tabs button, body.touch .p-acts button, body.touch .r-btn button, body.touch .menu button { min-height: 44px; }
@@ -334,8 +336,14 @@ body.touch .recipe .r-btn .sm { min-height: 36px; font-size: 13px; }
   .p-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } .p-acts button { padding: 6px 8px; }
   #goalhint .gt small { font-size: 11px; }
   .tabs button { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 1px; padding: 5px 2px; font-size: 11.5px; } .tabs i { font-size: 18px; }
-  #modebar { bottom: 212px; }
+  #bottomstack { bottom: 212px; }
 }
+@media (max-width: 700px) and (min-height: 521px) { body.selecting #bottomstack { bottom: calc(46vh + 14px); } }   /* над нижним листом */
+/* отмена сноса: название, «Вернуть» и тающая полоска — сколько ещё можно передумать */
+#undobar { display: none; position: relative; overflow: hidden; align-items: center; gap: 10px; padding: 5px 6px 7px 14px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow); white-space: nowrap; font-weight: 700; font-size: 14px; }
+#undobar > span { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+#undobar > i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--accent); transform-origin: left; animation: undoleft linear forwards; }
+@keyframes undoleft { to { transform: scaleX(0); } }
 @media (max-height: 520px) and (orientation: landscape) {
   #panel { left: auto; width: min(360px, 52vw); top: calc(6px + var(--sat)); max-height: none; }
   .tabs button { flex-direction: row; gap: 5px; } .tabs i { font-size: 14px; }

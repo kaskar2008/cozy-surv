@@ -26,6 +26,11 @@ export function take(item, n = 1) {
   G.inv[item] -= n; if (G.inv[item] <= 0) delete G.inv[item];
   return true;
 }
+// отмена начисления (вернули снесённое): и со склада, и из статистики
+export function unadd(item, n) {
+  if (!take(item, n)) return;
+  G.stats.got -= n; if (G.stats.items?.[item]) G.stats.items[item] -= n;
+}
 export const canAfford = (cost) => Object.entries(cost || {}).every(([k, v]) => count(k) >= v);
 export function pay(cost) { if (!canAfford(cost)) return false; for (const k in cost) take(k, cost[k]); return true; }
 export function refund(cost, f = 0.6) { for (const k in cost) add(k, Math.floor(cost[k] * f)); }

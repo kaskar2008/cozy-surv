@@ -21,6 +21,7 @@ import { closeModal, showTip, hideTip, moveTip, toast, askConfirm } from './ui/u
 import { openInventory, openCraft, openJournal, openMenu } from './ui/modals.js';
 import { setSpeed } from './ui/hud.js';
 import { closeNote } from './ui/note.js';
+import { doUndo } from './ui/undobar.js';
 import { initAudio, isMuted, setMuted, sfx } from './core/audio.js';
 import { save } from './game/save.js';
 
@@ -204,6 +205,7 @@ function onKey(e) {
   const k = e.key.toLowerCase();
   if (k === 'escape') { if (closeNote()) return; if (UI.modal) closeModal(); else if (UI.tool !== 'select') cancelBuild(); else if (UI.sel) clearSelection(); else openMenu(); return; }
   if (UI.modal) return;
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); doUndo(); return; }
   keys.add(k);
   switch (k) {
     case 'b': toggleBar(); break;

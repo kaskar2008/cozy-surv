@@ -29,6 +29,10 @@ export function removeNode(n) {
 // ---------- постройки ----------
 export function addBld(b) {
   b.id = G.bid++;
+  return restoreBld(b);
+}
+// вернуть постройку с её прежним номером (отмена сноса): на него ссылаются питомцы и окна
+export function restoreBld(b) {
   G.bMap.set(b.id, b);
   for (let j = 0; j < b.d; j++) for (let i = 0; i < b.w; i++) G.bAt[ti(b.x + i, b.y + j)] = b.id;
   G.dirtyBlk = true; G.dirtyLinks = true;

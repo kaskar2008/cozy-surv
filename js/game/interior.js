@@ -24,6 +24,7 @@ import { R, roots, showGhost, hideGhosts, dia } from '../render/scene.js';
 import { setOutline, renderOutline } from '../render/outline.js';
 import { updateStation } from './sim.js';
 import { addXp, bonus } from './skills.js';
+import { remember } from './undo.js';
 
 S.furnDef = (id) => FDEF[id];
 export const homeOf = () => (G.scene === 'world' ? null : G.bMap.get(G.scene) || null);
@@ -85,12 +86,7 @@ export function canPlaceFurn(home, def, x, y, rot, wall) {
     if (home.lvl === 1) return { ok: false, reason: 'В палатке стены не для украшений — улучши жильё' };
     const n = def.size[0], len = wall === 'a' ? W : D;
     if (x < 0 || x + n > len) return { ok: false, reason: 'Не помещается на стене' };
-    const isWin = (id) => id === 'window' || id === 'window_big';
-    for (const o of home.in.items) if (o.wall === wall) {
-      if (x + n <= o.x || o.x + o.w <= x) continue;
-      if ((def.id === 'curtains' && isWin(o.t)) || (isWin(def.id) && o.t === 'curtains')) continue;
-      return { ok: false, reason: 'Место на стене занято' };
-    }
+    if (taken(home, def, x, y, n, 1, wall)) return { ok: false, reason: 'Место на стене занято' };
     return { ok: true };
   }
   const sw = rot && def.size[0] !== def.size[1], w = sw ? def.size[1] : def.size[0], d = sw ? def.size[0] : def.size[1];
@@ -100,15 +96,18 @@ export function canPlaceFurn(home, def, x, y, rot, wall) {
     if (!def.flat && !def.walk && x + i === door.x && y + j === door.y) return { ok: false, reason: 'Нельзя загораживать дверь' };
   }
   if (def.against) { if (!((!rot && y === 0) || (rot && x === 0))) return { ok: false, reason: 'Ставится вплотную к стене' }; }
-  for (const o of home.in.items) {
-    const od = FDEF[o.t]; if (od.wall) continue;
-    const ov = !(x + w <= o.x || o.x + o.w <= x || y + d <= o.y || o.y + o.d <= y);
-    if (!ov) continue;
-    const flatA = def.flat || def.walk, flatB = od.flat || od.walk;
-    if (flatA && flatB) return { ok: false, reason: 'Место занято' };
-    if (!flatA && !flatB) return { ok: false, reason: 'Место занято' };
-  }
+  if (taken(home, def, x, y, w, d, null)) return { ok: false, reason: 'Место занято' };
   return { ok: true, w, d };
+}
+// занято ли место в комнате или на стене (окно и шторы уживаются, предмет — с ковром под ним)
+function taken(home, def, x, y, w, d, wall) {
+  const isWin = (id) => id === 'window' || id === 'window_big';
+  return home.in.items.some((o) => {
+    const od = FDEF[o.t];
+    if (def.wall) return o.wall === wall && !(x + w <= o.x || o.x + o.w <= x) && !((def.id === 'curtains' && isWin(o.t)) || (isWin(def.id) && o.t === 'curtains'));
+    if (od.wall || x + w <= o.x || o.x + o.w <= x || y + d <= o.y || o.y + o.d <= y) return false;
+    return !!(def.flat || def.walk) === !!(od.flat || od.walk);
+  });
 }
 export function placeFurn(home, def, x, y, rot, wall) {
   const chk = canPlaceFurn(home, def, x, y, rot, wall);
@@ -133,11 +132,21 @@ function nudgePlayer() {
   for (let r = 1; r < 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const x = Math.floor(p.x) + dx, y = Math.floor(p.y) + dy; if (!g.blocked(x, y)) { p.x = x + .5; p.y = y + .5; return; } }
 }
 export function removeFurn(home, it) {
-  const d = FDEF[it.t]; eco.refund(d.cost, 0.8);
+  const d = FDEF[it.t], before = { ...G.inv }, at = home.in.items.indexOf(it);
+  eco.refund(d.cost, 0.8);
   seatRemoved(it.x, it.y, it.w, it.d);
   home.in.items = home.in.items.filter((o) => o !== it);
   rebuildInterior(home); sfx('remove'); G.dirtyLinks = true;
   if (G.sel && G.sel.uid === it.uid) G.sel = null;
+  remember(d.icon, d.name, before, () => restoreFurn(home, it, at));
+}
+function restoreFurn(home, it, at) {
+  if (G.bMap.get(home.id) !== home) return 'Дома больше нет';
+  if (taken(home, FDEF[it.t], it.x, it.y, it.w, it.d, it.wall)) return 'Место уже занято';
+  home.in.items.splice(at, 0, it);
+  if (G.scene === home.id) { rebuildInterior(home); S.hooks.nudgeIndoor(); }   // снаружи комнату пересоберёт вход в дом
+  G.dirtyLinks = true; sfx('place');
+  return '';
 }
 export function setStyle(home, kind, v) { home.in[kind] = v; }
 
