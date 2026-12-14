@@ -132,7 +132,7 @@ function placeBanner() {
   if (v !== bannerTop) els.banner.style.top = bannerTop = v;
 }
 // стопка уведомлений, отмены и режима сноса стоит прямо над тем, что сейчас внизу: панелью построек, постановки или нижним листом
-let docked = '';
+let docked = '', bannerBottom = '';
 function dockStack() {
   const sheet = innerWidth <= 700 || innerHeight <= 520, bar = $('#buildbar'), handle = UI.touch ? 34 : 27;
   let h0;
@@ -140,8 +140,11 @@ function dockStack() {
   // телефон с открытым объектом: панели построек нет — стоим над листом, а лёжа (лист справа) у самого низа
   else if (sheet && UI.sel && $('#panel').offsetHeight) h0 = innerHeight > 520 ? $('#panel').offsetHeight + 6 : 6;
   else h0 = (bar.classList.contains('closed') ? 44 : bar.offsetHeight + (sheet ? 6 : 10)) + handle;
-  // планшет: дома полоска «Внутри» тоже внизу
-  if (G.scene !== 'world' && compact.matches && innerWidth > 700 && innerHeight > 520) h0 = Math.max(h0, 200 + $('#interior-banner').offsetHeight);
+  // планшет: дома полоска «Внутри» тоже внизу — над панелью и её ручкой, стопка уведомлений — над полоской
+  const banner = $('#interior-banner'), low = G.scene !== 'world' && compact.matches && innerWidth > 700 && innerHeight > 520;
+  const bb = low ? h0 + 6 + 'px' : '';
+  if (bb !== bannerBottom) banner.style.bottom = bannerBottom = bb;
+  if (low) h0 += banner.offsetHeight + 6;
   const v = h0 + 6 + 'px';
   if (v !== docked) $('#bottomstack').style.bottom = docked = v;
 }
