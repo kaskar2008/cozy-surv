@@ -105,8 +105,8 @@ small { color: var(--ink2); font-size: calc(13px * var(--ts)); }
 .cat.on { background: var(--accent2); border-color: #d9964a; font-weight: 700; } .cat.tool { margin-left: auto; } .cat.tool + .cat { margin-left: 0; }
 .cat:first-child.tool { margin-left: 0; margin-right: 6px; border-color: var(--line); } .cat.tool:not(:first-child) { margin-left: 4px; }
 .cards { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; touch-action: pan-x; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
-.card { flex: 0 0 auto; width: 104px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px 7px; border-radius: 14px; position: relative; background: #fffaf0; }
-.card .ico { font-size: 32px; line-height: 1.1; } .card .nm { font-size: calc(13px * var(--ts)); font-weight: 700; text-align: center; line-height: 1.15; min-height: 29px; display: flex; align-items: center; }
+.card { flex: 0 0 auto; width: calc(104px * var(--ts)); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px 7px; border-radius: 14px; position: relative; background: #fffaf0; }
+.card .ico { font-size: 32px; line-height: 1.1; } .card .nm { font-size: calc(13px * var(--ts)); font-weight: 700; text-align: center; line-height: 1.15; min-height: 29px; display: flex; align-items: center; justify-content: center; max-width: 100%; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .card .cost { font-size: calc(13px * var(--ts)); display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 5px; color: var(--ink2); min-height: 16px; } .card .cost .miss { color: var(--red); } .card .cost.free { color: var(--green); font-weight: 700; }
 .card.sel { background: #ffe6b8; border-color: #e0903a; box-shadow: 0 0 0 2px #f2b36a; }
 .card .lock { display: none; position: absolute; top: 4px; right: 6px; } .card.locked { opacity: .5; filter: grayscale(.6); } .card.locked .lock { display: block; }
@@ -205,7 +205,7 @@ body.touch #menu-btns button { padding: 8px 11px; }
   #resbar { position: absolute; left: 206px; right: 6px; top: 50px; height: 34px; box-sizing: border-box; max-width: none; font-size: calc(13px * var(--ts)); padding: 0 12px; gap: 2px 12px; border-radius: 17px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); } #resbar .res { flex: 0 0 auto; }
   #panel { position: fixed; left: 6px; right: 6px; width: auto; bottom: calc(150px + var(--sab)); max-height: 42vh; z-index: 4; }
   #buildbar { width: calc(100vw - 12px); bottom: 6px; padding: 6px 8px 8px; border-radius: 16px; }
-  .card { width: 88px; padding: 6px 4px; } .card .ico { font-size: 26px; } .card .nm { font-size: calc(13px * var(--ts)); min-height: 26px; }
+  .card { width: calc(92px * var(--ts)); padding: 6px 4px; } .card .ico { font-size: 26px; } .card .nm { font-size: calc(13px * var(--ts)); min-height: 26px; }
   .cat { padding: 4px 9px; font-size: calc(13px * var(--ts)); }
   #interior-banner { top: 128px; padding: 5px 6px 5px 12px; font-size: calc(13px * var(--ts)); gap: 6px; } #interior-banner button { padding: 4px 9px; font-size: calc(13px * var(--ts)); }
   .modal { border-radius: 18px; } .modal-body { padding: 6px 14px 16px; }

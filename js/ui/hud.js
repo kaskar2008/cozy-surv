@@ -122,6 +122,14 @@ export function updateHUD(dt) {
   updatePlaceBar();
   updateUndoBar();
   dockStack();
+  if (home) placeBanner();
+}
+// телефон стоя: полоска дома — под трекером цели (или карточкой обучения), какой бы высоты они ни были
+let bannerTop = '';
+function placeBanner() {
+  const over = document.body.classList.contains('coaching') ? $('#coach') : els.hint;
+  const v = innerWidth <= 700 && innerHeight > 520 && over.offsetHeight ? over.offsetTop + over.offsetHeight + 6 + 'px' : '';
+  if (v !== bannerTop) els.banner.style.top = bannerTop = v;
 }
 // стопка уведомлений, отмены и режима сноса стоит прямо над тем, что сейчас внизу: панелью построек, постановки или нижним листом
 let docked = '';
