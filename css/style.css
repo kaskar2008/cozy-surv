@@ -388,7 +388,7 @@ body.touch .recipe .r-btn .sm { min-height: 36px; font-size: calc(13px * var(--t
 @media (max-height: 520px) and (orientation: landscape) {   /* телефон лёжа: по высоте тесно — стопка в одну строку */
   #bottomstack { flex-direction: row; align-items: center; }
   #menu-btns { flex-direction: row; top: 90px; }   /* столбиком нижние кнопки уезжали под панель построек */
-  #interior-banner { top: 90px; }
+  #interior-banner { top: 90px; left: auto; right: 56px; transform: none; }   /* по центру накрывала трекер цели */
   /* лёжа панель объекта справа — стопка в свободной части */
   body.selecting #bottomstack { left: calc((100vw - min(360px, 52vw)) / 2); max-width: calc(100vw - min(360px, 52vw) - 16px); }
 }
