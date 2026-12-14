@@ -1,7 +1,7 @@
 // Ввод: мышь, клавиатура, камера, призрак постройки, фотографии.
 import { UI } from './ui/state.js';
 import { G, N, day } from './game/state.js';
-import { cam, screenToWorld, worldToScreen, zoomAt, centerOn, panScreen, rotateCam } from './render/camera.js';
+import { cam, screenToWorld, worldToScreen, zoomAt, centerOn, panScreen, rotateCam, rotateAt } from './render/camera.js';
 import { R } from './render/scene.js';
 import { captureFrame } from './render/gl.js';
 import { BDEF } from './data/buildings/index.js';
@@ -42,15 +42,29 @@ export function initInput(cv) {
   // iOS: не давать странице масштабироваться жестами
   for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => e.preventDefault());
   // Safari на маке: щипок по тачпаду приходит как gesturechange со scale, а не как wheel+ctrl
-  let gs = 1;
-  cv.addEventListener('gesturestart', () => { gs = 1; });
-  cv.addEventListener('gesturechange', (e) => { if (UI.touch || UI.modal) return; zoomAt(e.clientX, e.clientY, e.scale / gs); gs = e.scale; });
+  let gs = 1, gr = 0, turning = false;
+  cv.addEventListener('gesturestart', () => { gs = 1; gr = 0; turning = false; });
+  cv.addEventListener('gesturechange', (e) => {
+    if (UI.touch || UI.modal) return;
+    zoomAt(e.clientX, e.clientY, e.scale / gs); gs = e.scale;
+    const rot = (e.rotation || 0) * Math.PI / 180;   // там же приходит и поворот двумя пальцами
+    if (turning) { if (!inside()) rotateAt(e.clientX, e.clientY, rot - gr); gr = rot; }
+    else if (Math.abs(rot) > TWIST_START) { turning = true; gr = rot; }
+  });
 }
-// Колесо: щипок на тачпаде (ctrl+wheel) и колесо мыши — масштаб; прокрутка двумя пальцами — движение камеры.
+const TWIST_START = 0.14;   // ~8°: меньший поворот пальцев при щипке камеру не крутит
+const MOUSE_TURN = 0.008;   // радиан на пиксель перетаскивания
+const WHEEL_TURN = 0.005;   // радиан на пиксель прокрутки с Alt
+// Колесо: щипок на тачпаде (ctrl+wheel) и колесо мыши — масштаб; прокрутка двумя пальцами — движение камеры, с Alt (⌥) — поворот.
+// Поворот пальцами по тачпаду отдаёт только Safari (gesturechange ниже), поэтому для остальных браузеров нужен Alt.
 let padUntil = 0;
 function onWheel(e) {
   e.preventDefault();
   if (UI.modal) return;
+  if (e.altKey && !e.ctrlKey && !inside()) {
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    cam.goto = null; rotateAt(cam.W / 2, cam.H / 2, d * (e.deltaMode === 1 ? 16 : 1) * WHEEL_TURN); return;
+  }
   const now = performance.now();
   // тачпад шлёт мелкие дробные дельты и часто deltaX; колесо мыши — крупные «ступеньки» только по Y
   if (!e.ctrlKey && e.deltaMode === 0 && (e.deltaX !== 0 || Math.abs(e.deltaY) < 40 || (e.deltaY % 1 !== 0))) padUntil = now + 300;
@@ -60,10 +74,11 @@ function onWheel(e) {
 const inside = () => G.scene !== 'world';
 const curDef = () => (inside() ? UI.fdef : UI.def);
 
-// ---- касания: несколько пальцев — щипок и перемещение камеры ----
+// ---- касания: несколько пальцев — щипок, поворот и перемещение камеры ----
 const pointers = new Map();
 let gesture = null, gestureEnd = 0;
-const mid = () => { const p = [...pointers.values()]; return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1 }; };
+const mid = () => { const p = [...pointers.values()]; return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, a: Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x) }; };
+const startGesture = () => ({ ...mid(), twist: 0, turning: false });
 
 function onDown(e) {
   initAudio();
@@ -72,13 +87,15 @@ function onDown(e) {
   if (UI.touch) {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size >= 2 && !UI.modal) {
-      const m = mid(); gesture = { d: m.d, x: m.x, y: m.y }; drag = null; placing = false; return;
+      gesture = startGesture(); drag = null; placing = false; return;
     }
   }
   keepBuild = e.shiftKey;      // Shift — не выходить из режима постройки
   const bd = UI.tool === 'build' ? curDef() : null;
   if (!UI.touch) { UI.mouse.x = e.clientX; UI.mouse.y = e.clientY; UI.mouse.in = true; }
   if (G.player.sleeping) { api.wakeUp(); return; }
+  // свободный поворот камеры: средняя кнопка или Alt (⌥) + перетаскивание
+  if (!inside() && !UI.modal && (e.button === 1 || (e.altKey && (e.button === 0 || e.button === 2)))) { drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, btn: e.button, turn: true }; return; }
   if (e.button === 1 || e.button === 2) { drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, btn: e.button }; return; }
   if (e.button !== 0) return;
   if (UI.modal) return;
@@ -116,8 +133,13 @@ function onMove(e) {
     if (gesture && pointers.size >= 2) {
       const m = mid();
       zoomAt(m.x, m.y, m.d / gesture.d);
-      panScreen(-(m.x - gesture.x), -(m.y - gesture.y)); clampCam();
-      gesture = { d: m.d, x: m.x, y: m.y };
+      panScreen(-(m.x - gesture.x), -(m.y - gesture.y));
+      const da = Math.atan2(Math.sin(m.a - gesture.a), Math.cos(m.a - gesture.a));   // кратчайшая разница углов
+      let { twist, turning } = gesture;
+      if (turning) { if (!inside()) rotateAt(m.x, m.y, da); }
+      else { twist += da; turning = Math.abs(twist) > TWIST_START; }
+      clampCam();
+      gesture = { ...m, twist, turning };
       return;
     }
   }
@@ -130,7 +152,10 @@ function onMove(e) {
   if (drag) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (Math.abs(dx) + Math.abs(dy) > (drag.touch ? 9 : 4)) drag.moved = true;
-    if (drag.moved) { panScreen(-(e.clientX - drag.lx), -(e.clientY - drag.ly)); clampCam(); }
+    if (drag.moved) {
+      if (drag.turn) rotateAt(cam.W / 2, cam.H / 2, -(e.clientX - drag.lx) * MOUSE_TURN);
+      else { panScreen(-(e.clientX - drag.lx), -(e.clientY - drag.ly)); clampCam(); }
+    }
     drag.lx = e.clientX; drag.ly = e.clientY;
     return;
   }
@@ -152,7 +177,7 @@ function onUp(e) {
   initAudio();
   if (e.pointerType === 'touch') {
     pointers.delete(e.pointerId);
-    if (gesture) { if (pointers.size < 2) gesture = null; gestureEnd = performance.now(); drag = null; placing = false; placedOne = false; return; }
+    if (gesture) { gesture = pointers.size < 2 ? null : startGesture(); gestureEnd = performance.now(); drag = null; placing = false; placedOne = false; return; }
     if (performance.now() - gestureEnd < 250) { drag = null; return; }
     if (e.type === 'pointercancel') { drag = null; placing = false; placedOne = false; return; }
   }

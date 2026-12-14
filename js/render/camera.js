@@ -1,4 +1,4 @@
-// Камера: ортографическая, под углом 30° (клетка видна ромбом 2:1), поворот вокруг цели шагами по 90°.
+// Камера: ортографическая, под углом 30° (клетка видна ромбом 2:1), поворот вокруг цели на любой угол (кнопки — шагами по 90°).
 // Преобразования мир <-> экран считаются аналитически и совпадают с three-камерой (см. gl.js).
 import { KX, hz } from '../core/iso.js';
 export const cam = { tx: 28, ty: 28, zoom: 1, W: 800, H: 600, dpr: 1, minZoom: 0.4, maxZoom: 2.6, az: Math.PI / 4, azT: Math.PI / 4, goto: null };
@@ -35,8 +35,19 @@ export function zoomAt(px, py, f) {
   const [nx, ny] = screenToWorld(px, py);
   cam.tx += wx - nx; cam.ty += wy - ny;
 }
-// поворот на 90° (dir = ±1), плавно; в интерьере не используется
-export function rotateCam(dir) { cam.azT += dir * Math.PI / 2; }
+// кнопки и Q/E (dir = ±1): плавно к следующему «ровному» виду (45° + k·90°); почти ровный вид (ближе ~11°) пропускается
+export function rotateCam(dir) {
+  const Q = Math.PI / 2, k = (cam.azT - Math.PI / 4) / Q;
+  const n = dir > 0 ? Math.floor(k + .12) + 1 : Math.ceil(k - .12) - 1;
+  cam.azT = Math.PI / 4 + n * Q;
+}
+// свободный поворот мышью и пальцами: без анимации, точка под (px, py) остаётся на месте; в интерьере не используется
+export function rotateAt(px, py, da) {
+  const [wx, wy] = screenToWorld(px, py);
+  cam.az = cam.azT = cam.az + da;
+  const [nx, ny] = screenToWorld(px, py);
+  cam.tx += wx - nx; cam.ty += wy - ny;
+}
 let lastT = 0;
 // анимация поворота идёт по реальному времени (на паузе игровое время стоит, а камера должна вращаться)
 export function updateCam() {
