@@ -7,7 +7,7 @@ import { isMuted, setMuted, initAudio } from '../core/audio.js';
 import { canFullscreen, isFullscreen, toggleFullscreen, openHelp } from './modals.js';
 import { UI } from './state.js';
 import { note } from './note.js';
-import { prefs, setPref, ecoLabel, toggleEco } from '../core/prefs.js';
+import { prefs, setPref, ecoLabel, toggleEco, textLabel, cycleText } from '../core/prefs.js';
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const motionOn = () => !prefs().eco && (prefs().motion ?? !reduced());   // экономия батареи гасит движение, не меняя сам выбор
@@ -30,6 +30,7 @@ function openSettings() {
     h('button', { onclick: () => { initAudio(); setMuted(!isMuted()); draw(); } }, isMuted() ? '🔇 Звук: выключен' : '🔊 Звук: включён'),
     h('button', { disabled: !!prefs().eco, onclick: () => { const on = !motionOn(); setPref('motion', on); setMenuMotion(on); draw(); } }, prefs().eco ? '🌊 Движение фона: выключено (экономия)' : motionOn() ? '🌊 Движение фона: включено' : '🌊 Движение фона: выключено'),
     h('button', { onclick: () => { toggleEco(); setMenuMotion(motionOn()); draw(); } }, ecoLabel()),
+    h('button', { onclick: () => { cycleText(); draw(); } }, textLabel()),
     canFullscreen && h('button', { onclick: () => { toggleFullscreen(); setTimeout(draw, 400); } }, isFullscreen() ? '🗗 Выйти из полного экрана' : '⛶ Во весь экран'),
     h('div', { class: 'jstat' }, h('span', { class: 'chip' }, getMode() === 'cloud' ? '☁️ В облаке' : '💾 В этом браузере'), note('Где хранить игру, меняется внутри игры: ⚙️ → «Облако».')),
     h('button', { class: 'primary', onclick: () => closeModal() }, 'Готово'));

@@ -5,6 +5,7 @@ import { cam, worldToScreen, viewTiles } from './camera.js';
 const proj = (x, y, z) => worldToScreen(x, y, z);
 import { rnd, pick } from '../core/util.js';
 import { drawRich } from '../core/emoji.js';
+import { canvasPx } from '../core/prefs.js';
 
 export const fxs = { scope: null };
 export const parts = [];
@@ -42,11 +43,12 @@ export function drawParts(c) {
     else if (p.type === 'text') { c.globalAlpha = Math.min(1, k * 1.8); c.fillStyle = p.col; c.font = `${p.size * zm}px sans-serif`; c.textAlign = 'center'; c.fillText(p.txt, X, Y); }
   }
   c.globalAlpha = 1;
-  c.textAlign = 'center'; c.font = `600 ${13 * Math.max(.9, zm)}px ui-rounded, system-ui, sans-serif`;
+  const fs = canvasPx(13 * zm);
+  c.textAlign = 'center'; c.font = `600 ${fs}px ui-rounded, system-ui, sans-serif`;
   for (const f of floats) {
     if (f.sc !== G.scene) continue;
     const [X, Y] = proj(f.x, f.y, f.z), a = Math.min(1, f.life / .6);
-    c.globalAlpha = a; c.lineWidth = 3; c.strokeStyle = 'rgba(40,30,20,.55)'; c.fillStyle = f.col; drawRich(c, f.text, X, Y, 13 * Math.max(.9, zm), true);
+    c.globalAlpha = a; c.lineWidth = 3; c.strokeStyle = 'rgba(40,30,20,.55)'; c.fillStyle = f.col; drawRich(c, f.text, X, Y, fs, true);
   }
   c.globalAlpha = 1;
 }

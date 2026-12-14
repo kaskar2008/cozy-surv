@@ -1,5 +1,5 @@
 // Модальные окна: рюкзак, крафт, журнал, меню, гардероб, письма.
-import { ecoLabel, toggleEco } from '../core/prefs.js';
+import { ecoLabel, toggleEco, textLabel, cycleText } from '../core/prefs.js';
 import { h } from '../core/util.js';
 import { G, day, season, isNight } from '../game/state.js';
 import { ITEMS, CATS, itemIcon, itemName } from '../data/items.js';
@@ -252,6 +252,7 @@ export function openMenu() {
     h('button', { onclick: () => { save(); toast('Игра сохранена 💾'); } }, '💾 Сохранить сейчас'),
     h('button', { onclick: () => { initAudio(); setMuted(!isMuted()); closeModal(); } }, isMuted() ? '🔊 Включить звук' : '🔇 Выключить звук'),
     h('button', { onclick: (e) => { toggleEco(); e.currentTarget.textContent = ecoLabel(); } }, ecoLabel()),
+    h('button', { onclick: (e) => { cycleText(); e.currentTarget.textContent = textLabel(); } }, textLabel()),
     h('button', { onclick: openCloudMenu }, getMode() === 'cloud' ? '☁️ Облако: сохранено в аккаунте' : '☁️ Облачное сохранение'),
     canFullscreen && h('button', { onclick: () => { closeModal(); toggleFullscreen(); } }, isFullscreen() ? '🗗 Выйти из полного экрана' : '⛶ Во весь экран'),
     h('button', { onclick: () => { closeModal(); openJournal('help'); } }, '❓ Управление и подсказки'),

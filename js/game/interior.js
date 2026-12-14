@@ -25,6 +25,7 @@ import { setOutline, renderOutline } from '../render/outline.js';
 import { updateStation } from './sim.js';
 import { addXp, bonus } from './skills.js';
 import { remember } from './undo.js';
+import { canvasPx } from '../core/prefs.js';
 
 S.furnDef = (id) => FDEF[id];
 export const homeOf = () => (G.scene === 'world' ? null : G.bMap.get(G.scene) || null);
@@ -408,7 +409,7 @@ export function renderInterior(ctx, t, dt) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cam.W * dpr, cam.H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const zk = Math.max(.8, cam.zoom), door = doorOf(home);
   dia(ctx, door.x, door.y, 1, 1, 'rgba(120,80,50,.55)', 'rgba(255,230,180,.7)', 1.6, 1);
-  ctx.fillStyle = 'rgba(255,240,210,.9)'; ctx.font = `600 ${11 * zk}px ui-rounded, sans-serif`; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255,240,210,.9)'; ctx.font = `600 ${canvasPx(11 * zk)}px ui-rounded, sans-serif`; ctx.textAlign = 'center';
   const [dx, dy] = worldToScreen(door.x + .5, door.y + .5, 1); ctx.fillText('выход', dx, dy + 4 * zk);
   const sel = G.sel;
   if (sel && sel.uid) { const it = home.in.items.find((o2) => o2.uid === sel.uid); if (it && !it.wall && !outl.some((e) => e.sel)) { const a = .55 + .25 * Math.sin(t * 5); dia(ctx, it.x, it.y, it.w, it.d, `rgba(255,236,160,${a * .25})`, `rgba(255,226,120,${a})`, 2.2, 1); } }

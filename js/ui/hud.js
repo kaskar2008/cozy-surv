@@ -36,9 +36,10 @@ export function buildHUD() {
         h('button', { id: 'sp-pause', title: 'Пауза (P)', onclick: () => setSpeed(G.speed ? 0 : lastSp) }, '⏸'),
         h('button', { id: 'sp-cycle', title: 'Скорость', onclick: () => setSpeed(G.speed ? (G.speed === 1 ? 2 : G.speed === 2 ? 4 : 1) : lastSp) }, '▶')),
       h('div', { class: 'speed' }, ...[['⏸', 0], ['▶', 1], ['⏩', 2], ['⏭', 4]].map(([ic, v]) => h('button', { 'data-sp': v, title: ['Пауза (P)', 'Обычная скорость (1)', 'Быстро (2)', 'Очень быстро (3)'][[0, 1, 2, 4].indexOf(v)], onclick: () => setSpeed(v) }, ic)))),
-    h('div', { id: 'needs', title: 'Состояние', onclick: () => openNeeds() }, ...NEEDS.map(([k, ic, name, col]) => h('div', { class: 'need', 'data-k': k, title: name }, h('span', { class: 'ic' }, ic), h('div', { class: 'bar' }, h('i', { style: `background:${col}` }))))),
-    h('div', { id: 'cozybox', title: 'Уют', onclick: () => openJournal('cozy') }, h('div', { class: 'cz-top' }, h('span', null, '🧸 Уют '), h('b', { id: 'cz-n' })), h('div', { class: 'cz-name', id: 'cz-name' }), h('div', { class: 'bar' }, h('i', { id: 'cz-bar' }))),
-    h('div', { id: 'goalhint' }),
+    h('div', { id: 'leftcol' },
+      h('div', { id: 'needs', title: 'Состояние', onclick: () => openNeeds() }, ...NEEDS.map(([k, ic, name, col]) => h('div', { class: 'need', 'data-k': k, title: name }, h('span', { class: 'ic' }, ic), h('b', { class: 'nv' }), h('div', { class: 'bar' }, h('i', { style: `background:${col}` }))))),
+      h('div', { id: 'cozybox', title: 'Уют', onclick: () => openJournal('cozy') }, h('div', { class: 'cz-top' }, h('span', null, '🧸 ', h('span', { class: 'cz-w' }, 'Уют ')), h('b', { id: 'cz-n' })), h('div', { class: 'cz-name', id: 'cz-name' }), h('div', { class: 'bar' }, h('i', { id: 'cz-bar' }))),
+      h('div', { id: 'goalhint' })),
     h('div', { id: 'interior-banner' }),
     h('div', { id: 'bottomstack' },
       buildUndoBar(),
@@ -98,7 +99,7 @@ export function updateHUD(dt) {
   const WN = { clear: 'Ясно', cloudy: 'Облачно', rain: 'Дождь', fog: 'Туман', snow: 'Снег' }, nx = forecastOn() && G.weather.next;
   put(els.wx, WX[G.weather.type] + (nx && nx !== G.weather.type ? ' → ' + WX[nx] : '')); els.wx.title = WN[G.weather.type] + (nx ? ` · дальше: ${WN[nx]}` : '');
   syncSpeed();
-  document.querySelectorAll('.need').forEach((n) => { const k = n.dataset.k, v = G.needs[k]; n.querySelector('i').style.width = Math.max(2, v) + '%'; n.style.setProperty('--v', Math.max(.04, v / 100)); n.style.setProperty('--c', NEEDS.find((x) => x[0] === k)[3]); n.classList.toggle('low', v < 22); n.title = `${n.title.split(':')[0]}: ${Math.round(v)}`; });
+  document.querySelectorAll('.need').forEach((n) => { const k = n.dataset.k, v = G.needs[k]; put(n.querySelector('.nv'), Math.round(v)); n.querySelector('i').style.width = Math.max(2, v) + '%'; n.style.setProperty('--v', Math.max(.04, v / 100)); n.style.setProperty('--c', NEEDS.find((x) => x[0] === k)[3]); n.classList.toggle('low', v < 22); n.title = `${n.title.split(':')[0]}: ${Math.round(v)}`; });
   const lv = cozyLevel(G.cozy.total);
   els.czn.textContent = G.cozy.total; els.czname.textContent = lv.name;
   els.czbar.style.width = (lv.next ? Math.min(100, (G.cozy.total - lv.prev) / (lv.next - lv.prev) * 100) : 100) + '%';

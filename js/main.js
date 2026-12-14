@@ -32,7 +32,7 @@ import { UI } from './ui/state.js';
 import * as api from './game/api.js';
 import * as skills from './game/skills.js';
 import { initEmoji, preloadEmoji } from './core/emoji.js';
-import { prefs } from './core/prefs.js';
+import { prefs, applyText } from './core/prefs.js';
 import { prof, mark, now, hooks } from './core/prof.js';
 
 const canvas = document.getElementById('game'), overlay = document.getElementById('overlay'), ctx = overlay.getContext('2d');
@@ -98,6 +98,7 @@ async function discardSave() {
 
 async function boot() {
   let fresh = false;
+  applyText();
   initEmoji();   // значки Twemoji сразу и в меню; картинки догружаются, пока игрок выбирает
   const emojiReady = Promise.race([preloadEmoji(), new Promise((r) => setTimeout(r, 3000))]);   // готовы до первого кадра, но медленная сеть игру не держит
   const wantFresh = new URLSearchParams(location.search).has('fresh');

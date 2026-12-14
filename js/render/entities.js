@@ -5,6 +5,7 @@ import { shade } from '../core/util.js';
 import { drawEmoji } from '../core/emoji.js';
 import { HUNGRY } from '../data/pets.js';
 import { worldToScreen, cam } from './camera.js';
+import { canvasPx } from '../core/prefs.js';
 
 export const SHIRTS = ['#e8845a', '#5a8fd6', '#6fb86a', '#d66a9a', '#e0b84a', '#8a6ad6'];
 export const HATS = ['Без шапки', 'Бини', 'Соломенная шляпа', 'Кепка', 'Цветочный венок'];
@@ -140,7 +141,7 @@ export function drawWorkRing(c, p) {
   c.fillStyle = 'rgba(255,248,234,.92)'; c.beginPath(); c.arc(X, Y, 11 * s, 0, 7); c.fill();
   c.lineWidth = 3.4 * s; c.strokeStyle = 'rgba(120,80,40,.2)'; c.beginPath(); c.arc(X, Y, 8 * s, 0, 7); c.stroke();
   c.strokeStyle = '#e28a4a'; c.lineCap = 'round'; c.beginPath(); c.arc(X, Y, 8 * s, -Math.PI / 2, -Math.PI / 2 + k0 * Math.PI * 2); c.stroke();
-  c.font = `600 ${11 * s}px ui-rounded, system-ui, sans-serif`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(40,30,20,.6)'; c.fillStyle = '#fff';
+  c.font = `600 ${canvasPx(11 * s)}px ui-rounded, system-ui, sans-serif`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(40,30,20,.6)'; c.fillStyle = '#fff';
   c.strokeText(w.label, X, Y - 17 * s); c.fillText(w.label, X, Y - 17 * s);
   c.restore();
 }
