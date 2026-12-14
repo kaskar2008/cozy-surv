@@ -201,6 +201,11 @@ reg([
     draw() {},
   },
   {
+    id: 'bush_sapling', name: 'Ягодный куст', cat: 'farm', icon: '🫐', cost: { berries: 3, sticks: 2 }, req: [], plantNode: { t: 'bush', tm: 300 }, h: 30, cozy: 0,
+    desc: 'Посадить ягодный куст. Подрастёт и будет снова и снова давать ягоды.',
+    draw() {},
+  },
+  {
     id: 'apple_sapling', name: 'Яблоня', cat: 'farm', icon: '🍎', cost: { apple: 2, fiber: 2 }, req: [], plantNode: { t: 'appletree', tm: 800 }, h: 30, cozy: 0,
     desc: 'Посадить яблоню. Осенью даёт яблоки на пироги, сидр и просто так.',
     draw() {},

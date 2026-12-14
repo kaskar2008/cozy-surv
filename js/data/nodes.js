@@ -77,8 +77,17 @@ function drawPine(c, n, s, m) {
   cone(c, .5, .5, 8 + (tiers - 1) * step + 25, .08, 15, shade(col, .12));
 }
 
+const BUSH_COL = ['#80cf5c', '#62b24b', '#b3a43c', '#86ad90'];
+// только что посаженный куст: несколько прутиков и маленькие листья
+function drawSprout(c, n, s, a0) {
+  shadow(c, .5, .5, .18, .12);
+  for (let i = 0; i < 4; i++) { const a = i * 1.57 + a0; line3(c, [.5, .5, 0], [.5 + Math.cos(a) * .1, .5 + Math.sin(a) * .1, 9 + hash(i, n.v) * 4], '#8a5a34', 1.8); }
+  if (s === 3) { blob(c, .5, .5, 12, 3, 2, '#f4f8fa', { rough: 0 }); return; }
+  drawBlobs(c, crown([[0, 0, 9, 7], [.1, .03, 6, 5], [-.08, .07, 6, 5]], a0), shade(BUSH_COL[s], vv(n)), (B, i) => i * .03);
+}
 function drawBush(c, n, o) {
   const s = o.season, a0 = (n.v % 13) * .5;
+  if (n.st === 'sapling') return drawSprout(c, n, s, a0);
   shadow(c, .5, .5, .34, .18);
   if (s === 3) {   // зимой — голые ветки со снегом
     for (let i = 0; i < 9; i++) {
@@ -88,7 +97,7 @@ function drawBush(c, n, o) {
     }
     return;
   }
-  const col = shade(['#80cf5c', '#62b24b', '#b3a43c', '#86ad90'][s], vv(n));
+  const col = shade(BUSH_COL[s], vv(n));
   const bl = crown([[0, 0, 13, 15], [.17, 0, 10, 11.5], [-.1, .15, 9.5, 11], [-.1, -.15, 9.5, 10.5], [.02, 0, 22, 8.5]], a0);
   drawBlobs(c, bl, col, (B, i) => (B.z - 10) / 30 * .12 + .02 + (hash(i, n.v) - .5) * .05);
   if (n.st === 'full') {   // ягоды и цветы рассыпаны по поверхности шаров
@@ -194,12 +203,19 @@ function drawPoop(c) {
   for (const dx of [-3, 3]) { const [gx, gy] = gp(dx); line3(c, [gx, gy, 14], [gx + .03, gy - .03, 20], 'rgba(190,200,120,.55)', 1.2); }   // «запах»
 }
 const give = (o) => o;
+// корчевание (инструмент «Снести»): пеньки, саженцы и кусты освобождают клетку под стройку
+const uprootTree = (n) => n.st === 'stump' ? { verb: 'Корчевать пень', time: 3.5, tool: 'axe', fx: 'chop', give: { wood: [1, 1], sticks: [1, 2] } }
+  : n.st === 'sapling' ? { verb: 'Выдернуть саженец', time: 1.2, fx: 'pick', give: { sticks: [1, 1] } } : null;
+const uprootBush = (n) => ({ verb: 'Выкорчевать куст', time: 3, fx: 'chop', give: n.st === 'sapling' ? { sticks: [1, 1] } : { sticks: [1, 2], ...(n.st === 'full' && { berries: [2, 4] }) } });
+// название и высота для наведения зависят от стадии: пенёк и саженец маленькие
+export const nodeName = (n) => n.st === 'stump' ? 'Пенёк' : n.st !== 'sapling' ? NDEF[n.t].name : n.t === 'bush' ? 'Молодой куст' : 'Саженец';
+export const nodeHeight = (n) => n.st === 'stump' ? 14 : n.st === 'sapling' ? 28 : NDEF[n.t].ph ?? NDEF[n.t].h;
 export const NDEF = {
-  tree: { name: 'Дерево', block: true, h: 100, key: (n, o) => `${n.st}|${o.season}|${n.v % 15}`, draw: (c, n, o) => drawTree(c, n, o, ['oak', 'pine', 'birch'][n.v % 3]),
+  tree: { name: 'Дерево', block: true, h: 100, uproot: uprootTree, key: (n, o) => `${n.st}|${o.season}|${n.v % 15}`, draw: (c, n, o) => drawTree(c, n, o, ['oak', 'pine', 'birch'][n.v % 3]),
     gather: (n) => n.st === 'full' ? { verb: 'Рубить дерево', time: 4.5, tool: 'axe', fx: 'chop', give: give({ wood: [3, 4], sticks: [1, 2] }), after: 'stump' } : null },
-  appletree: { name: 'Яблоня', block: true, h: 100, key: (n, o) => `${n.st}|${o.season}|${n.fruit ? 1 : 0}|${n.v % 15}`, draw: (c, n, o) => drawTree(c, n, o, 'apple'),
+  appletree: { name: 'Яблоня', block: true, h: 100, uproot: uprootTree, key: (n, o) => `${n.st}|${o.season}|${n.fruit ? 1 : 0}|${n.v % 15}`, draw: (c, n, o) => drawTree(c, n, o, 'apple'),
     gather: (n) => n.st !== 'full' ? null : n.fruit ? { verb: 'Собирать яблоки', time: 3, fx: 'pick', give: { apple: [3, 5] }, after: 'unfruit' } : { verb: 'Рубить яблоню', time: 5, tool: 'axe', fx: 'chop', give: { wood: [3, 4], sticks: [1, 2] }, after: 'stump' } },
-  bush: { name: 'Ягодный куст', block: true, h: 50, key: (n, o) => `${n.st}|${o.season}|${n.v % 30}`, draw: drawBush,
+  bush: { name: 'Ягодный куст', block: true, h: 50, uproot: uprootBush, key: (n, o) => `${n.st}|${o.season}|${n.v % 30}`, draw: drawBush,
     gather: (n) => n.st === 'full' ? { verb: 'Собирать ягоды', time: 2.2, fx: 'pick', give: { berries: [2, 4] }, after: 'empty', regrow: 360 } : null },
   rock: { name: 'Камни', block: false, h: 30, key: (n, o) => `${n.v % 15}|${o.season}`, draw: (c, n, o) => drawRock(c, n, o, false),
     gather: () => ({ verb: 'Подобрать камни', time: 1.6, fx: 'pick', give: { stone: [1, 2] }, after: 'remove' }) },

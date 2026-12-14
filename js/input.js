@@ -5,7 +5,7 @@ import { cam, screenToWorld, worldToScreen, zoomAt, centerOn, panScreen, rotateC
 import { R } from './render/scene.js';
 import { captureFrame } from './render/gl.js';
 import { BDEF } from './data/buildings/index.js';
-import { NDEF } from './data/nodes.js';
+import { NDEF, nodeName, nodeHeight } from './data/nodes.js';
 import { FDEF } from './data/furniture.js';
 import { HW, HH } from './core/iso.js';
 import { T, inB, tileAt, bldAt, nodeAt } from './game/world.js';
@@ -299,7 +299,7 @@ function pickWorld(mx, my) {
     const b = bldAt(tx, ty);
     if (b) { const def = BDEF[b.t]; if ((!def.flat || z === 0) && (def.ph ?? def.h) + 12 >= z) return { kind: 'bld', b }; }
     const n = nodeAt(tx, ty);
-    const nh = n && (NDEF[n.t].ph ?? NDEF[n.t].h);   // ph — высота для наведения: у низких растений h больше, чем они выглядят
+    const nh = n && nodeHeight(n);   // высота для наведения: у низких растений h больше, чем они выглядят
     if (n && nh + 8 >= z && (z === 0 || nh > 30)) return { kind: 'node', n };
   }
   return null;
@@ -307,7 +307,8 @@ function pickWorld(mx, my) {
 function clickWorld(mx, my, dbl) {
   if (UI.tool === 'demolish') {
     const hit = pickWorld(mx, my);
-    if (hit?.kind === 'bld') { const hb = hit.b, go = () => { api.demolish(hb); updateCards(); }; if (BDEF[hb.t].home) askConfirm('🗑 Снести дом?', 'Дом снесётся вместе с мебелью. Вернётся 60% материалов.', 'Снести', go); else go(); }
+    if (hit?.kind === 'node') api.uprootNode(hit.n);
+    else if (hit?.kind === 'bld') { const hb = hit.b, go = () => { api.demolish(hb); updateCards(); }; if (BDEF[hb.t].home) askConfirm('🗑 Снести дом?', 'Дом снесётся вместе с мебелью. Вернётся 60% материалов.', 'Снести', go); else go(); }
     return;
   }
   const hit = pickWorld(mx, my);
@@ -366,7 +367,12 @@ export function updateInput(dt) {
     } else {
       const hit = pickWorld(UI.mouse.x, UI.mouse.y);
       if (hit?.kind === 'bld') { R.hover = { x: hit.b.x, y: hit.b.y, w: hit.b.w, d: hit.b.d, obj: hit.b }; showTip(`<b>${BDEF[hit.b.t].icon} ${api.bldName(hit.b)}</b>`, UI.mouse.x, UI.mouse.y); }
-      else if (hit?.kind === 'node') { const g = NDEF[hit.n.t].gather(hit.n); R.hover = { x: hit.n.x, y: hit.n.y, w: 1, d: 1, obj: hit.n }; showTip(`<b>${NDEF[hit.n.t].name}</b>${g ? `<div class="tdesc">${g.verb}${g.tool && !eco.has(g.tool) ? ' · нужен ' + g.tool : ''}</div>` : '<div class="tdesc">Пока пусто</div>'}`, UI.mouse.x, UI.mouse.y); }
+      else if (hit?.kind === 'node') {
+        const def = NDEF[hit.n.t], g = UI.tool === 'demolish' ? def.uproot?.(hit.n) : def.gather(hit.n);
+        const idle = UI.tool === 'demolish' ? 'Это не выкорчевать' : def.uproot?.(hit.n) ? 'Выкорчевать — через 🗑️ «Снести»' : 'Пока пусто';
+        R.hover = { x: hit.n.x, y: hit.n.y, w: 1, d: 1, obj: hit.n };
+        showTip(`<b>${nodeName(hit.n)}</b><div class="tdesc">${g ? g.verb + (g.tool && !eco.has(g.tool) ? ' · нужен ' + itemName(g.tool).toLowerCase() : '') : idle}</div>`, UI.mouse.x, UI.mouse.y);
+      }
       else if (hit?.kind === 'pet') { R.hover = null; showTip(`<b>${hit.pet.kind === 'cat' ? '🐈 Кот' : '🐕 Пёс'}</b><div class="tdesc">${(hit.pet.hunger ?? 70) < 40 ? 'Голоден — нажми, чтобы покормить (или погладить)' : 'Нажми, чтобы погладить'}</div>`, UI.mouse.x, UI.mouse.y); }
       else if (hit?.kind === 'npc') { R.hover = null; showTip('<b>🧳 Путник</b><div class="tdesc">Поговорить</div>', UI.mouse.x, UI.mouse.y); }
       // рамка есть везде, и за краем карты: иначе по её отсутствию угадывается море

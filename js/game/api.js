@@ -5,7 +5,7 @@ import * as eco from './eco.js';
 import { neighborsOfRect, netOf, netAdd, netTake, isHot, heated, ensureLinks } from './nets.js';
 import * as pl from './player.js';
 import { BDEF } from '../data/buildings/index.js';
-import { NDEF } from '../data/nodes.js';
+import { NDEF, nodeName } from '../data/nodes.js';
 import { ITEMS, itemName, itemIcon, costStr } from '../data/items.js';
 import { STATIONS } from '../data/recipes.js';
 import { CROPS } from '../data/crops.js';
@@ -59,7 +59,8 @@ export function lockReason(def) {
 
 // ---------------------------------------------------------------- проверка места
 const SOFT = new Set(['fibergrass', 'herb', 'flowers', 'mushroom', 'sticks', 'shell', 'driftwood', 'rock', 'reeds', 'clay', 'sandpile', 'poop']);
-export const softNode = (n) => SOFT.has(n.t) || (n.t === 'tree' && n.st === 'stump');
+export const softNode = (n) => SOFT.has(n.t) || n.st === 'stump';
+const blockedBy = (n) => 'Мешает ' + nodeName(n).toLowerCase() + (NDEF[n.t].uproot?.(n) ? ' — выкорчуй через 🗑️ «Снести»' : '');
 export function canPlace(def, x, y, rot) {
   const b = makeBld(def, x, y, rot); const bad = new Set(); let reason = '';
   const w = b.w, d = b.d;
@@ -73,7 +74,7 @@ export function canPlace(def, x, y, rot) {
     if (tt === T.WATER) water++; else land++;
     if (G.bAt[k]) { bad.add(k); reason = reason || 'Место занято'; continue; }
     const n = G.nodeMap.get(G.nAt[k]);
-    if (n && !softNode(n)) { bad.add(k); reason = reason || 'Мешает ' + NDEF[n.t].name.toLowerCase(); }
+    if (n && !softNode(n)) { bad.add(k); reason = reason || blockedBy(n); }
     if (def.water) { if (tt !== T.WATER) { bad.add(k); reason = reason || 'Нужна вода'; } }
     else if (def.dock) { /* смешанные */ }
     else if (tt === T.WATER) { bad.add(k); reason = reason || 'Нельзя строить на воде'; }
@@ -248,12 +249,38 @@ function finishGather(n, g) {
 }
 export function gatherNode(n) {
   const def = NDEF[n.t], g = def.gather(n);
-  if (!g) { toast(n.st === 'empty' ? 'Здесь пока пусто — подожди, отрастёт' : 'Пока нечего собирать'); return; }
+  if (!g) {
+    if (def.uproot?.(n)) toast((n.st === 'empty' ? 'Ягоды ещё не выросли' : 'Пока растёт') + '. Выкорчевать можно через 🗑️ «Снести»');
+    else toast(n.st === 'empty' ? 'Здесь пока пусто — подожди, отрастёт' : 'Пока нечего собирать');
+    return;
+  }
   if (g.tool && !hasTool(g.tool)) { toast(toolMsg(g.tool), 'warn'); return; }
   const full = Object.keys(g.give).length > 0 && Object.keys(g.give).every((k) => eco.space(k) <= 0);
   if (full) { toast('Склад полон: нет места для ' + Object.keys(g.give).map(itemName).join(', '), 'warn'); return; }
   const ok = pl.goToRect(n.x, n.y, 1, 1, () => {
     pl.startWork(g.verb, g.time * (1 - bonus('forage', 'fast')), g.fx, () => finishGather(n, g), { faceTo: [n.x + .5, n.y + .5], tick: () => { if (Math.random() < .08) n.shk = performance.now() / 1000; } });
+  });
+  if (!ok) toast('Туда не добраться', 'warn');
+}
+
+// ---------------------------------------------------------------- корчевание
+function finishUproot(n) {
+  // пока шли и копали, пенёк мог прорасти в дерево
+  const u = G.nodeMap.get(n.id) === n && NDEF[n.t].uproot(n); if (!u) return;
+  const txt = []; let full = false;
+  for (const [k, v] of Object.entries(rollGive(u.give))) { const a = eco.add(k, v); if (a < v) full = true; if (a > 0) txt.push(`+${a}${itemIcon(k)}`); }
+  removeNode(n);
+  fx.dust(n.x + .5, n.y + .5, 10); sfx('remove');
+  if (txt.length) fx.floatText(n.x + .5, n.y + .5, txt.join(' '), '#fff6d0');
+  if (full) toast('Склад переполнен — построй ящик или корзину', 'warn');   // клетку расчищаем всё равно
+  stat('uprooted');
+}
+export function uprootNode(n) {
+  const u = NDEF[n.t].uproot?.(n);
+  if (!u) { if (n.t === 'tree' || n.t === 'appletree') toast('Сначала сруби дерево — выкорчевать можно пенёк'); return; }
+  if (u.tool && !hasTool(u.tool)) { toast(toolMsg(u.tool), 'warn'); return; }
+  const ok = pl.goToRect(n.x, n.y, 1, 1, () => {
+    pl.startWork(u.verb, u.time * (1 - bonus('forage', 'fast')), u.fx, () => finishUproot(n), { faceTo: [n.x + .5, n.y + .5], tick: () => { if (Math.random() < .08) n.shk = performance.now() / 1000; } });
   });
   if (!ok) toast('Туда не добраться', 'warn');
 }
@@ -613,7 +640,7 @@ export function upgradeHome(b) {
     const tx = b.x + i, ty = b.y + j;
     if (!inB(tx, ty) || tileAt(tx, ty) === T.WATER) { toast('Не хватает места для расширения', 'warn'); return; }
     const o = G.bAt[ti(tx, ty)]; if (o && o !== b.id) { toast('Рядом что-то мешает расширению — освободи клетки справа и снизу', 'warn'); return; }
-    const nn = nodeAt(tx, ty); if (nn && !softNode(nn)) { toast('Мешает ' + NDEF[nn.t].name.toLowerCase(), 'warn'); return; }
+    const nn = nodeAt(tx, ty); if (nn && !softNode(nn)) { toast(blockedBy(nn), 'warn'); return; }
   }
   eco.pay(lv.cost);
   for (let j = 0; j < nd; j++) for (let i = 0; i < nw; i++) { const nn = nodeAt(b.x + i, b.y + j); if (nn) removeNode(nn); }
